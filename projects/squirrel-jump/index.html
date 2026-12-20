@@ -30,7 +30,7 @@ body.end section{background:#08262e99}
 #duck{position:absolute;right:6vw;bottom:calc(4vh + env(safe-area-inset-bottom));background:#123841e8;border:2px solid #a4f7ec;width:clamp(99px,31vw,170px);height:clamp(62px,9vh,88px);box-shadow:0 5px #09242b;border-radius:25px;color:#c4fff2;letter-spacing:.05em}
 #duck.down{color:#123841;background:#83f1db;transform:translateY(4px)}
 #rest{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:14px;background:linear-gradient(#08252b44,#092431c9,#08252b33);text-shadow:0 2px 5px #01232a}
-#rest small{margin:0;color:#ffdb66}#rest strong{font-size:clamp(26px,8vw,48px);letter-spacing:-.04em}#rest span{font-size:14px}#count{font-size:34px;color:#ffdb66}
+#rest small{margin:0;color:#ffdb66}#rest strong{font-size:clamp(26px,8vw,48px);letter-spacing:-.04em}#rest span{font-size:14px}
 #cue{top:72%;font-size:14px}
 #cue span{background:#142429e6;border:1px solid #ffde79;color:#ffde79}
 #cue.air span{color:#a4fff4;border-color:#a4fff4}
@@ -59,7 +59,7 @@ body.end footer{gap:2vh}
 @media(max-height:650px){body.end #result small,body.end #help,body.end #best{display:none}}
 @media(orientation:landscape){body.end section{flex-wrap:wrap;gap:1vh}#enter{width:35vw}}
 #rest{align-content:start;padding-top:calc(env(safe-area-inset-top) + 9vh);gap:7px;background:linear-gradient(#09212add,#14333b88 23%,transparent 44%)}
-#count{font:1000 clamp(24px,5vh,45px) system-ui;background:#103b3bee;border-radius:50%;width:1.6em;line-height:1.6em;border:2px solid #ffd15b;margin-top:6px}
+
 #rest strong{font-size:clamp(24px,7.5vw,42px)}
 @media(orientation:landscape){#rest{justify-items:start;padding:6vh 4vw;gap:2px}}
 #practiceMenu{position:fixed;inset:0;display:grid;place-items:center;pointer-events:auto;background:#041d22ce;padding:12px}
@@ -86,8 +86,11 @@ body.end footer{gap:2vh}
 #riverPad span{display:block;font-size:29px;padding-bottom:5px}
 #riverJump{margin-left:auto}
 #riverPad:not([hidden]) ~ #cue{top:62%}
+#rest{background:none;padding-top:calc(8vh + env(safe-area-inset-top));text-shadow:0 2px 6px #02161c}
+#rest small,#rest strong,#rest span:not(:empty){background:#082f36dc;border-radius:20px;padding:3px 13px;max-width:97vw}
+#rest strong{font-size:clamp(19px,6.4vw,32px)}
 </style></head><body><main>
-<section id="screen"><header id="logo"><small>CURIOSITY WORKS · v2.4.4</small><h1>SQUIRREL<span>JUMP</span></h1></header>
+<section id="screen"><header id="logo"><small>CURIOSITY WORKS · v2.5.0</small><h1>SQUIRREL<span>JUMP</span></h1></header>
 <div id="result" hidden></div>
 <form id="enter" hidden><div><input id="nickname" required maxlength="16" aria-label="Public nickname" autocomplete="off" placeholder="Nickname" enterkeyhint="send"><button id="post">Post score</button></div><span id="feedback" aria-live="polite"></span></form>
 <footer><div id="best"></div><button id="play">Tap to Play</button><div id="help">Tap to jump · Hold to leap · Duck under owls</div><button id="ranked" hidden>Start ranked run</button><div class="links"><button id="practice">Practice</button><button id="leaders">★ Daily leaderboard</button></div></footer></section>
@@ -102,7 +105,7 @@ body.end footer{gap:2vh}
 <div id="cue" hidden><span>Tap now to jump</span></div>
 <div id="track" hidden><span id="stage"></span><div><i id="fill"></i></div><span id="goal"></span></div>
 <button id="duck" hidden>⌄ DUCK</button>
-<div id="rest" hidden><small id="complete"></small><strong id="next"></strong><span id="tip"></span><div id="count"></div></div>
+<div id="rest" hidden><small id="complete"></small><strong id="next"></strong><span id="tip"></span></div>
 <nav><button id="sound" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M2 9h5l6-5v16l-6-5H2z"/><path id="wave" d="M16 7q5 5 0 10M19 4q8 8 0 16" stroke="currentColor" stroke-width="2" fill="none"/></svg></button><button id="pause" aria-label="Pause" hidden><svg viewBox="0 0 24 24"><path d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg></button></nav>
 <div id="board" hidden role="dialog" aria-modal="true" aria-label="Daily leaderboard"><article>
 <h2>Daily leaderboard</h2><p>Best run per browser · Resets at midnight ET</p>
@@ -110,4 +113,4 @@ body.end footer{gap:2vh}
 <div><button id="refresh">Refresh</button><button id="closeBoard">Back to game</button></div></article></div>
 <div id="practiceMenu" hidden role="dialog" aria-label="Practice"><article>
 <h2>Practice</h2><p><span id="practiceHint">Reach a stage in a ranked run to unlock it here.</span><br>Practice scores stay off the leaderboard.</p>
-<div id="levels"></div><button id="back">Back</button></article></div></main><script src="play.js?v=2.4.4"></script></body></html>
+<div id="levels"></div><button id="back">Back</button></article></div></main><script src="play.js?v=2.5.0"></script></body></html>

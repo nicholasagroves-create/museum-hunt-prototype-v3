@@ -4,7 +4,8 @@ const testPractice=new URLSearchParams(location.search).get('practice')==='all'
 let practice=-1,unlocked=0
 try{unlocked=Math.min(9,Number(localStorage.getItem('sj-unlocked'))||0)}catch{}
 let ticks=0,events=[],fraction=0
-import {Run,pace,smooth} from './scores/engine.mjs'
+import {handoff} from './handoff.js'
+import {Run,pace,smooth,startOf} from './scores/engine.mjs'
 function logInput(code){
  if(state!=='run')return
  if(practice<0&&events.length<=12000)events.push(ticks*8+code)
@@ -471,7 +472,9 @@ function fly(t){
 }
 const names=['Branch Run','Squirrel Vision','Timber Rush','Sky Ride','Leaf Racers','Tree Climber','River Rapids','Spider Canyon','Midnight Escape','Forest Frenzy']
 const tips=['Hold to leap · Duck under owls','Hold at the amber edge','Jump orange · Duck under teal','Tap to flap · Glide through the gaps','↑ ↓ Pick a lane · Jump over logs','Tap to switch trunks','← → Change lanes · Jump over logs','','Watch the fireflies · Hold to leap']
-const drawAdventure=adventure({scene,group,mesh,stone,ball,pole,bake,leaf,twig,cone,fern,leaves,prefabs,squirrel,water,camera,farBank})
+const props={}
+const drawAdventure=adventure({props,scene,group,mesh,stone,ball,pole,bake,leaf,twig,cone,fern,leaves,prefabs,squirrel,water,camera,farBank})
+const transfer=handoff({scene,camera,squirrel,body,brush,arms,legs,platforms,props,sun,ambient,water})
 function announce(){
  const m=mode()
  $('next').textContent=(run.level===9?'Frenzy · ':'')+names[m]
@@ -491,6 +494,7 @@ function controls(){
  $('track').hidden=$('hud').hidden=!active||!!rest
  $('duck').hidden=!active||!!rest||mode()===3||run.special
  $('rest').hidden=!active||!rest
+ $('rest').style.opacity='1'
  $('cue').hidden=true
 }
 function sync(){
@@ -499,6 +503,7 @@ function sync(){
 }
 function effect(event,p){
  if(event==='place')return obstacle(p)
+ if(event==='depart')return transfer.begin(run)
  sync()
  switch(event){
   case 'stage':
@@ -522,6 +527,7 @@ function effect(event,p){
  }
 }
 function reset(){
+ transfer.clear()
  ticks=fraction=camY=duckPose=view=0;events=[];record=false
  readBest();restFrom=0;run.reset(practice);sync();if(practice>=0)announce()
  for(let i=0;i<tiles.length;i++)tiles[i].position.x=(i-2)*12
@@ -539,13 +545,13 @@ reset()
 function overlay(mode){
  if(mode==='paused')logInput(4)
  state=mode;run.clear();controls()
- finish(mode==='over'&&practice<0?{rules:5,ticks,events,points:score,date:today()}:null)
+ finish(mode==='over'&&practice<0?{rules:6,ticks,events,points:score,date:today()}:null)
  document.body.className='end';$('screen').hidden=false;$('hud').hidden=$('pause').hidden=$('cue').hidden=$('logo').hidden=true
  $('result').hidden=false
  const dead=mode==='over'
  const label=document.createElement('small')
- label.textContent=(practice>=0?'PRACTICE · ':'STAGE '+(stage+1)+' · ')+names[run.level].toUpperCase()+' · v2.4.4'
- $('result').innerHTML=(dead?practice>=0?reason==='Stage mastered'?'Stage cleared!':'Practice complete':record?'New daily best!':'Run complete':'Paused')+'<strong>'+(practice>=0?min(500,score-practice*500):score)+' pts</strong>'
+ label.textContent=(practice>=0?'PRACTICE · ':'STAGE '+(stage+1)+' · ')+names[run.level].toUpperCase()+' · v2.5.0'
+ $('result').innerHTML=(dead?practice>=0?reason==='Stage mastered'?'Stage cleared!':'Practice complete':record?'New daily best!':'Run complete':'Paused')+'<strong>'+(practice>=0?min(startOf(practice+1)-startOf(practice),score-startOf(practice)):score)+' pts</strong>'
  $('result').prepend(label)
  $('help').textContent=(reason?reason+' · ':'')+Math.floor(x)+' m  ·  '+acorns+' acorn'+(acorns===1?'':'s')
  $('play').textContent=dead?'Tap to Retry':'Resume'
@@ -579,7 +585,7 @@ $('practice').onclick=()=>{
   btn.disabled=!testPractice&&i>unlocked
   btn.textContent=(i+1)+'  ·  '+name
   const tag=document.createElement('span')
-  tag.textContent=btn.disabled?i*500+' pts':'Play  ›'
+  tag.textContent=btn.disabled?startOf(i)+' pts':'Play  ›'
   btn.append(tag);btn.onclick=()=>choose(i);list.append(btn)
  }
  $('practiceMenu').hidden=false
@@ -651,12 +657,10 @@ $('pause').onclick=()=>overlay('paused')
 $('sound').onclick=()=>{muted=!muted;$('wave').style.opacity=muted?0:1;tone(620,840)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='run')overlay('paused')})
 function step(){
- const old=run.rest
- if(mode()===8&&!old&&ticks%55===0){
+ if(mode()===8&&!run.rest&&ticks%55===0){
   tone(87,48,.17);tone(75,44,.14,.105)
  }
  run.tick();sync()
- if(old===241||old===121)tone(530,530,.09)
  for(const tile of tiles)if(tile.position.x<x-31)tile.position.x+=72
  if(practice<0&&score>high){
   high=score;record=true
@@ -667,14 +671,14 @@ function step(){
 }
 function hud(){
  if(rest){
-  $('count').textContent=Math.ceil(min(3,rest))
+  $('rest').style.opacity=String(smooth(rest/.3))
   return
  }
- $('meters').textContent=(practice>=0?score-practice*500:score)+' pts'
+ $('meters').textContent=(practice>=0?score-startOf(practice):score)+' pts'
  $('nuts').textContent='🌰 × '+acorns
  $('stage').textContent=(practice>=0?'PRACTICE':run.level===9?'FRENZY':stage+1)+' · '+names[mode()].toUpperCase()
- $('goal').textContent=run.target-max(0,practice)*500
- $('fill').style.transform='scaleX('+((score%run.span)/run.span)+')'
+ $('goal').textContent=run.target-startOf(max(0,practice))
+ $('fill').style.transform='scaleX('+((score-run.target+run.span)/run.span)+')'
  $('duck').classList.toggle('down',crouching())
  const next=platforms.find(p=>p.hazard&&p.hx>x-.12)
  const time=next?(next.hx-x)/speed:Infinity
@@ -766,7 +770,7 @@ function animate(t,dt){
  arms[j].rotation.z=title?.24:hop?1.37:.56-cycle*sign*.94
  }
  fly(t)
- runway.visible=flight&&!!rest
+ runway.visible=flight&&!!rest&&run.previous===2
  if(runway.visible){
   runway.position.set(run.startX-11,0,0)
   runway.scale.x=(11+pace(score)*.275)/platforms.find(p=>p.id===0).len
@@ -774,8 +778,9 @@ function animate(t,dt){
  shadow.visible=false;spring.visible=false
  if(mode()===4){shadow.visible=true;shadow.position.set(x,.06,run.side*1.28);shadow.material.opacity=.92/(1+.12*y)}
  for(let p of platforms){
- if(p.thorns)for(const o of p.thorns)o.visible=flight&&abs(p.hx-x)<27
+ if(p.thorns)for(const o of p.thorns)o.visible=flight&&!rest&&abs(p.hx-x)<27
  p.g.visible=!run.special&&!flight&&p.end>x-14&&p.start<x+38
+ p.n.scale.setScalar((p.high||p.flight?1.29:1)*(rest?0:smooth(age/.15)))
  p.n.rotation.y=t*2;p.n.rotation.z=.25*sin(t*3+p.i);p.n.position.y=p.ny+sin(t*3+p.i)*.091
  if(flight||run.special)continue
  if(x>=p.start&&x<=p.end&&y>=p.y-.08){
@@ -784,7 +789,7 @@ function animate(t,dt){
  if(p.spring&&p.end>x-2&&p.end<x+11){spring.visible=true;spring.position.set(p.end-.41,p.y+.016,0)}
 
  if(p.enemy){
-   p.enemy.visible=p.hx>x-7&&p.hx<x+31
+   p.enemy.visible=!rest&&p.hx>x-7&&p.hx<x+31
    if(mode()!==2){
     p.enemy.position.y=p.y+(p.air?1.48+.082*sin(6*t):abs(sin(13*t))*.048)
     if(p.air)for(let j=1;j<=2;j++)p.enemy.children[j].rotation.x=(j===1?1:-1)*sin(t*19)*.71
@@ -828,6 +833,7 @@ function animate(t,dt){
  if(mode()===8)nightLights(t)
  else for(const l of lanterns)l.light.visible=false
  water.material.uniforms.darkness.value=mode()===8?1:0;water.position.x=x;water.material.uniforms.time.value=t
+ transfer.update(run)
  if(running){
  if(total%120===0&&today()!==day){readBest();record=false}
  hud()

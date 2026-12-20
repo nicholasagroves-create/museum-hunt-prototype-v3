@@ -1,6 +1,7 @@
+import {pace} from './scores/engine.mjs'
 // Extra scenery is built once. Each stage reuses the ten simulation slots.
 import * as T from 'three'
-export function adventure({scene,group,mesh,stone,ball,pole,bake,leaf,twig,cone,fern,leaves,prefabs,squirrel,water,camera,farBank}){
+export function adventure({scene,group,mesh,stone,ball,pole,bake,leaf,twig,cone,fern,leaves,prefabs,squirrel,water,camera,farBank,props}){
  const {sin,cos,PI,abs}=Math
  const root=group(scene),board=group(root),raft=group(root),trail=group(root),walls=group(root)
  const box=new T.BoxGeometry(),cream=0xffe899
@@ -92,6 +93,7 @@ export function adventure({scene,group,mesh,stone,ball,pole,bake,leaf,twig,cone,
  }
  bake(wake)
  const vertical=new T.Vector3(0,1,0),v=new T.Vector3()
+ Object.assign(props,{trail,board,raft,wake,walls,banks,vines:slots.map(s=>s.g)})
  return function draw(r,t){
   const m=r.mode,{side,x,y,parts}=r,climb=m===5,river=m===6,surf=m===4,night=m===8
   root.visible=m>=4
@@ -117,6 +119,7 @@ export function adventure({scene,group,mesh,stone,ball,pole,bake,leaf,twig,cone,
    squirrel.position.z=z
    squirrel.rotation.y=river?-.06:.15
    board.position.set(x,y+.035,z);board.rotation.x=.12*sin(t*6)+.37*(r.lane-side);board.rotation.z=r.vy*.03
+   trail.position.y=banks.position.y=0
    trail.position.x=Math.floor(x/6)*6+6
    raft.position.set(x,-.17+.041*sin(t*9),z);raft.rotation.z=-x*1.9
    wake.position.set(x,-.25,z);wake.scale.z=1+.08*sin(t*13)
@@ -129,7 +132,7 @@ export function adventure({scene,group,mesh,stone,ball,pole,bake,leaf,twig,cone,
    farBank.visible=river
    if(surf){
     // Look across both lanes, keeping the rider left of centre.
-    const width=Math.min(23,Math.max(16,r.speed*1.38))
+    const width=Math.min(23,Math.max(16,(r.rest?pace(r.score):r.speed)*1.38))
     const dist=Math.max(11,width/camera.aspect)
     const aim=x+width*.258
     camera.position.set(aim,dist*.64+1,dist*.77)
@@ -156,7 +159,7 @@ export function adventure({scene,group,mesh,stone,ball,pole,bake,leaf,twig,cone,
   }
   for(const p of parts){
    const {g,objs,rope,ring}=slots[p.id],d=p.hx-x
-   g.visible=!night&&d> -9&&d<38
+   g.visible=(!r.rest||m===7)&&!night&&d> -9&&d<38
    if(!g.visible)continue
    for(const o of objs)o.visible=false
    rope.visible=ring.visible=m===7
