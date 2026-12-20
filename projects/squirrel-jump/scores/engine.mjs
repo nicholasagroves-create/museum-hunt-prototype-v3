@@ -52,7 +52,7 @@ export class Run{
    if(this.mode===7){
     // A short grace period on either side of the lit window.
     if(code===0&&this.swing){
-     if(this.beat<.23){this.reason='Wait for the green ring';return}
+     if(this.beat<.23){this.reason='Too early';return}
      this.depart={x:this.x,y:this.y,beat:this.beat}
      this.anchor=null;this.emit('jump')
     }
@@ -207,7 +207,7 @@ export class Run{
   if(this.mode===7){
    this.vineTick++
    if(this.swing){
-    if(this.beat>.72){this.reason='Tap as the vine swings forward';return}
+    if(this.beat>.72){this.reason='Too late';return}
     const tip=this.vineTip(this.anchor)
     this.x=tip.x;this.y=tip.y
    }else{

@@ -470,7 +470,7 @@ function fly(t){
  squirrel.position.y=y+ride*.025
 }
 const names=['Branch Run','Squirrel Vision','Timber Rush','Sky Ride','Leaf Racers','Tree Climber','River Rapids','Spider Canyon','Midnight Escape','Forest Frenzy']
-const tips=['Hold to leap · Duck under owls','Hold at the amber edge','Jump orange · Duck under teal','Tap to flap · Glide through the gaps','↑ ↓ Pick a lane · Jump over logs','Tap to switch trunks','Drag to steer · Tap to jump','Tap on green · Auto-catch','Watch the fireflies · Hold to leap']
+const tips=['Hold to leap · Duck under owls','Hold at the amber edge','Jump orange · Duck under teal','Tap to flap · Glide through the gaps','↑ ↓ Pick a lane · Jump over logs','Tap to switch trunks','← → Change lanes · Jump over logs','','Watch the fireflies · Hold to leap']
 const drawAdventure=adventure({scene,group,mesh,stone,ball,pole,bake,leaf,twig,cone,fern,leaves,prefabs,squirrel,water,camera,farBank})
 function announce(){
  const m=mode()
@@ -486,6 +486,7 @@ function duck(){
 }
 function controls(){
  const active=state==='run'
+ $('riverPad').hidden=!active||!!rest||mode()!==6
  $('leafPad').hidden=!active||!!rest||mode()!==4
  $('track').hidden=$('hud').hidden=!active||!!rest
  $('duck').hidden=!active||!!rest||mode()===3||run.special
@@ -537,13 +538,13 @@ const run=new Run(platforms,effect)
 reset()
 function overlay(mode){
  if(mode==='paused')logInput(4)
- gesture=null;state=mode;run.clear();controls()
+ state=mode;run.clear();controls()
  finish(mode==='over'&&practice<0?{rules:5,ticks,events,points:score,date:today()}:null)
  document.body.className='end';$('screen').hidden=false;$('hud').hidden=$('pause').hidden=$('cue').hidden=$('logo').hidden=true
  $('result').hidden=false
  const dead=mode==='over'
  const label=document.createElement('small')
- label.textContent=(practice>=0?'PRACTICE · ':'STAGE '+(stage+1)+' · ')+names[run.level].toUpperCase()+' · v2.4.3'
+ label.textContent=(practice>=0?'PRACTICE · ':'STAGE '+(stage+1)+' · ')+names[run.level].toUpperCase()+' · v2.4.4'
  $('result').innerHTML=(dead?practice>=0?reason==='Stage mastered'?'Stage cleared!':'Practice complete':record?'New daily best!':'Run complete':'Paused')+'<strong>'+(practice>=0?min(500,score-practice*500):score)+' pts</strong>'
  $('result').prepend(label)
  $('help').textContent=(reason?reason+' · ':'')+Math.floor(x)+' m  ·  '+acorns+' acorn'+(acorns===1?'':'s')
@@ -605,30 +606,31 @@ $('leafJump').onpointerdown=e=>{
  e.preventDefault()
  if(mode()===4&&!rest)logInput(2)
 }
-let gesture=null
-function steer(clientX){
- const code=5+min(2,max(0,Math.floor(3*clientX/innerWidth)))
- if(run.lane!==code-6)logInput(code)
+function riverStep(delta){
+ if(state!=='run'||rest||mode()!==6)return
+ // Use the destination so rapid presses count even mid-crossing.
+ const lane=run.lane+delta
+ if(lane>=-1&&lane<=1)logInput(6+lane)
+}
+for(const [id,delta] of [['riverLeft',-1],['riverRight',1],['riverJump',0]]){
+ $(id).onpointerdown=e=>{
+  e.preventDefault()
+  if(state!=='run'||rest||mode()!==6)return
+  if(delta)riverStep(delta)
+  else logInput(0)
+ }
 }
 window.addEventListener('pointerdown',e=>{
- if(!e.isPrimary||!$('board').hidden||!$('practiceMenu').hidden||e.target.closest('button,form,#board,#practiceMenu,#leafPad'))return
- if(state==='run'&&mode()===4)return
- if(state==='run'&&!rest&&mode()===6){
-  gesture={x:e.clientX,y:e.clientY,mode:mode(),done:false}
- }else press()
-})
-window.addEventListener('pointermove',e=>{
- if(!gesture||!e.isPrimary||rest||mode()!==gesture.mode)return
- if(mode()===6&&(gesture.done||abs(e.clientX-gesture.x)>7)){gesture.done=true;steer(e.clientX)}
+ if(!e.isPrimary||!$('board').hidden||!$('practiceMenu').hidden||e.target.closest('button,form,#board,#practiceMenu,#leafPad,#riverPad'))return
+ if(state==='run'&&(mode()===4||mode()===6))return
+ press()
 })
 for(let event of ['pointerup','pointercancel'])window.addEventListener(event,e=>{
- if(!e.isPrimary)return
- if(gesture&&gesture.mode===mode()&&!gesture.done&&!rest&&event==='pointerup')logInput(0)
- gesture=null;releaseJump()
+ if(e.isPrimary)releaseJump()
 })
 window.onkeydown=e=>{
  if(!$('practiceMenu').hidden||!$('board').hidden||e.target.tagName==='INPUT')return
- if(mode()===6&&['ArrowLeft','ArrowRight'].includes(e.code)&&!e.repeat)logInput(6+max(-1,min(1,run.lane+(e.code==='ArrowLeft'?-1:1))))
+ if(mode()===6&&['ArrowLeft','ArrowRight'].includes(e.code)&&!e.repeat)riverStep(e.code==='ArrowLeft'?-1:1)
  if(state==='run'&&mode()===4&&['ArrowUp','ArrowDown','KeyW','KeyS','Space'].includes(e.code)){
   e.preventDefault()
   if(!e.repeat&&!rest){
@@ -685,16 +687,17 @@ function hud(){
    else if(next.jump)hint=time<.52&&y===0?'Jump!':''
    else if(run.lane!==next.safe)hint=next.safe===-1?'↑ Up':'↓ Down'
   }else if(age<1.1)hint=tips[4]
- }else if(run.special){
-  if(mode()===7)hint=run.swing?(run.releaseOpen?'TAP NOW':run.beat<.3?'Wait for green':'Tap!'):''
-  else if(time<.62)hint=next.jump?'↑ Tap to jump':mode()===5?(run.lane!==next.safe?'Switch!':''):['← Left','Center','Right →'][next.safe+1]
-  else if(age<1.1)hint=tips[mode()]
+ }else if(mode()===5){
+  if(time<.62)hint=run.lane!==next.safe?'Switch!':''
+  else if(age<1.1)hint=tips[5]
+ }else if(mode()===6){
+  if(time<.62)hint=next.jump?'Jump!':['← Left','Center','Right →'][next.safe+1]
  }
  else if(mode()===3&&age<1.6)hint="Tap to flap"
  else if(ground&&time<.51-.18*run.pressure&&!crouching())hint=next.air?'↓  Duck':'↑  Jump'
  else if(ground&&mode()!==2&&!ground.spring&&(ground.end-x)/speed<(view>.9?.374:.29))hint=ground.i===0?'Tap now to jump':view>.9?'↑  Hold to leap':''
  $('cue').hidden=!hint
- $('cue').className=run.releaseOpen?'launch':hint.includes('Duck')?'air':''
+ $('cue').className=hint.includes('Duck')?'air':''
  $('cue').firstElementChild.textContent=hint
 }
 // The fireflies illuminate the actual takeoff and landing positions.
