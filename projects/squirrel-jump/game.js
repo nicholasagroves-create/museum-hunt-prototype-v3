@@ -1,8 +1,13 @@
 import {today,finish,warm} from './leaderboard.js'
 let ticks=0,events=[],fraction=0
-function logInput(code){if(state==='run'&&events.length<=12000)events.push(ticks*8+code)}
-function releaseJump(){if(hold){logInput(1);hold=false}}
-function releaseDuck(){if(duckHeld){logInput(3);duckHeld=false}}
+import {Run,pace,smooth} from './scores/engine.mjs'
+function logInput(code){
+ if(state!=='run')return
+ if(events.length<=12000)events.push(ticks*8+code)
+ run.input(code)
+}
+function releaseJump(){if(run.hold)logInput(1)}
+function releaseDuck(){if(run.duckHeld)logInput(3)}
 import * as T from 'three'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 const $=s=>document.getElementById(s), V=T.Vector3, pi=Math.PI,{sin,cos,abs,exp,min,max}=Math
@@ -284,7 +289,7 @@ function tone(f,h,d=.12,delay=0){
  gain.gain.setValueAtTime(.064,t);gain.gain.exponentialRampToValueAtTime(.0001,t+d)
  a.connect(gain).connect(audio.destination);a.start(t);a.stop(t+d)
 }
-let state='title',x=0,y=0,vy=0,hold=false,coyote=0,buffer=0,ground,score=0,acorns=0,speed=4,age=0,land=0,phase=0,day,record,high=0,camY=0
+let state='title',x=0,y=0,vy=0,ground,score=0,acorns=0,speed=4,age=0,land=0,phase=0,day,record,high=0,camY=0
 
 function readBest(){
  day=today();try{high=+(localStorage.getItem('sj2-'+day)||0)}catch{high=0}
@@ -368,95 +373,161 @@ for(let j=0;j<32;j++){
  const l=.28+rand()*1.8
  mesh(streaks,new T.BoxGeometry(l,.018,.02),0xffedaf,rand()*21,rand()*11-4,rand()*3+1)
 }
-const names=['Branch Run','Squirrel Vision','Timber Rush']
-let stage=0,rest=0,restFrom=0,distDone=0,duckTime=0,duckHeld=false,duckPose=0,reason='',view=0
-const mode=()=>stage%3
-const pace=()=>[4.35,5.45,7.2][mode()]*(1+min(4,Math.floor(stage/3))*.064)
-const velocity=()=>pace()*(1+.42*min(1,max(0,score-stage*500)/500))
-const crouching=()=>!!ground&&(duckHeld||duckTime>0)
-function duck(){
- if(state!=='run'||rest)return
- logInput(2);hold=false;buffer=0;duckHeld=true;duckTime=.72
+// A blue jay with independently hinged wings and layered flight feathers.
+const jay=group(scene),plumage=group(jay),wings=[]
+ball(plumage,0x087492,0,0,0,.94,.48,.49)
+ball(plumage,0xffefd2,.17,-.147,0,.76,.36,.47)
+ball(plumage,0x104063,.62,.19,0,.445,.44,.428)
+ball(plumage,0x159bce,.78,.39,0,.49,.475,.457)
+for(let j=0;j<3;j++){
+ const h=mesh(plumage,cone,j===0?0x193963:0x088bc7,.42+j*.074,.77-j*.05,0,.158,.67,.16)
+ h.rotation.z=.99
+ ball(plumage,j===1?0x207daa:0x133865,-1.06,-.04,(j-1)*.147,.77,.089,.135).rotation.z=-.18+j*.083
 }
-function clearKeys(){duckTime=0;duckHeld=hold=false;buffer=0}
-function controls(){
- const active=state==='run'
- $('track').hidden=$('duck').hidden=$('hud').hidden=!active||!!rest
- $('rest').hidden=!active||!rest
- $('cue').hidden=true
+for(const side of [-1,1]){
+ ball(plumage,cream,.91,.329,.244*side,.34,.271,.227)
+ ball(plumage,0x162745,.996,.442,.394*side,.142,.145,.087)
+ ball(plumage,0xffffff,1.063,.49,.451*side,.039,.042,.036)
+ const wing=group(jay,.24,.084,side*.35)
+ for(let j=0;j<7;j++){
+  const length=.71-.033*j
+  const o=ball(wing,[0x004374,0x157bb5,0x1ba2d7,0x184a88][j%4],-.76+.136*j,0,side*(.54-j*.021),.17,.077,length)
+  o.rotation.y=side*(-.69+j*.1)
+ }
+ ball(wing,0x218fc1,-.23,.047,side*.24,.60,.147,.39)
+ ball(wing,0x9defff,-.32,.115,side*.39,.45,.061,.22)
+ bake(wing);wings.push(wing)
 }
-function breathe(){
- restFrom=mode()===1?1:0
- distDone+=x;stage++;rest=3.5
- clearKeys();course()
- $('complete').textContent='STAGE '+stage+' COMPLETE  ·  '+score+' PTS'
- $('next').textContent=names[mode()]
- $('tip').textContent=['Back to the branches. Watch for beetles.','First person. Hold at the amber edge.','Jump orange barriers. Duck under teal gates.'][mode()]
- controls()
- ;[523,659,784,1046].forEach((f,j)=>tone(f,f,.35,j*.105))
+mesh(plumage,cone,0xffad28,1.344,.293,0,.17,.55,.16).rotation.z=-1.65
+bake(plumage)
+const thorn=group(scene)
+pole(thorn,0x4b2734,[0,-39,0],[0,-.45,0],.72)
+for(let i=0;i<7;i++){
+ const a=i*2*Math.PI/7
+ pole(thorn,i%2?0x853739:0x552436,[.51*sin(a),-39,.51*cos(a)],[.41*sin(a),-.36,.41*cos(a)],.18)
 }
-function place(p,prev,i){
- const rush=mode()===2
- const v=velocity(),initial=!prev
- const danger=!initial&&(rush||i%3===2||i%9===7)
- const air=rush?[0,1,0,0,1,1,0,1,0,1,1,0][(i-1)%12]===1:((i+1)%6===0||i%9===7)
- const gap=rush?0:i===1?v*.381:v*(.443+.125*(.5+.5*sin(i*3.78+stage)))
- const width=initial?v*1.54:rush?v*(1.34+.17*sin(i*2.23)-.31*((score%500)/500)):v*(danger?2.49:1.09+.12*sin(i*2.1))
- p.start=initial?-1:prev.end+gap
- p.end=initial?width:p.start+width
- p.y=initial||rush?0:.31*sin(i*1.61)
+for(let j=0;j<10;j++){
+ const a=j*2.39
+ stone(thorn,j%2?0x175849:0x4c9a46,.52*cos(a),-.58-.13*j,.54*sin(a),.47,.34,.43)
+}
+ball(thorn,0xef5734,0,-.49,0,.81,.19,.73)
+for(let i=-2;i<=2;i++)mesh(thorn,cone,0xffcd6e,i*.29,-.222,.22,.148,.45,.16).rotation.z=-i*.14
+for(let j=0;j<21;j++){
+ const a=j*1.7, h=-2-j*.43
+ pole(thorn,0x285b37,[sin(a)*.68,h,cos(a)*.68],[sin(a+1.7)*.68,h-.48,cos(a+1.7)*.68],.074)
+ mesh(thorn,leaf,j%2?0x7fac28:0x498036,sin(a)*.73,h,cos(a)*.73,.23,.38,.13).rotation.z=sin(a)
+}
+bake(thorn);thorn.visible=false
+function obstacle(p){
+ if(p.enemy)scene.remove(p.enemy)
+ p.enemy=null
+ p.n.scale.setScalar(p.high||p.flight?1.29:1)
+ p.n.position.set(p.nx,p.ny,0)
+ if(p.flight){
+  if(!p.thorns){
+   p.thorns=[thorn.clone(),thorn.clone()]
+   p.thorns[1].rotation.z=pi
+   scene.add(...p.thorns)
+  }
+  p.thorns[0].position.set(p.hx,p.y-p.room-.77,0)
+  p.thorns[1].position.set(p.hx,p.y+p.room+1.25,0)
+  return
+ }
+ const rush=p.mode===2
  p.g.position.set(p.start,p.y,0)
  p.g.scale.x=(p.end-p.start)/p.len
  p.g.children[1].visible=!rush
- p.i=i;p.spring=!rush&&i%9===3
- p.air=air;p.hazard=danger;p.hx=p.start+(rush?.49:.48)*width
- if(p.enemy)scene.remove(p.enemy)
- p.enemy=null
- if(danger){
-  const k=(rush?2:0)+(air?1:0)
-  p.enemy=p.pool[k]??=prefabs[k].clone()
-  scene.add(p.enemy);p.enemy.visible=true;p.enemy.rotation.y=rush||mode()===1?0:air?.73:.31
-  p.enemy.position.set(p.hx,p.y+(air&&!rush?1.48:0),0)
- }
- p.high=!initial&&(danger?!air:i%3===0||i%5===0)
- p.n.visible=!initial
- p.n.scale.setScalar(p.high?1.27:1)
- p.nx=danger?p.hx:p.high?prev.end+v*.33:p.start+v*.27
- p.ny=p.high?(danger?p.y:prev.y)+3.01:p.y+(air&&danger?.38:.81)
- p.n.position.set(p.nx,p.ny,0)
+ if(!p.hazard)return
+ const k=(rush?2:0)+(p.air?1:0)
+ p.enemy=p.pool[k]??=prefabs[k].clone()
+ scene.add(p.enemy);p.enemy.visible=true;p.enemy.rotation.y=rush||p.mode===1?0:p.air?.73:.31
+ p.enemy.position.set(p.hx,p.y+(p.air&&!rush?1.48:0),0)
 }
-function course(){
- x=y=vy=buffer=coyote=age=land=phase=camY=duckPose=0
- speed=velocity();clearKeys()
- platforms.sort((a,b)=>a.id-b.id)
- platforms.forEach((p,i)=>place(p,platforms[i-1],i))
- ground=platforms[0]
- for(let i=0;i<tiles.length;i++)tiles[i].position.x=(i-2)*12
- for(let o of sparks)o.life=0
+function fly(t){
+ const flight=mode()===3,leaving=mode()===0&&rest>0
+ jay.visible=flight||leaving
+ if(!jay.visible)return
+ const s=3-rest
+ const depart=leaving?smooth((s-.65)/2.05):0
+ const arrive=flight&&rest?1-smooth(s/1.62):0
+ const ride=flight?1-arrive:1-smooth((s-.55)/1.36)
+ const by=leaving?run.startY+(2.55-run.startY)*smooth(s/.65)+depart*5:
+  rest?1.7-arrive*2.75:y
+ jay.position.set(x-.08+depart*10-arrive*6.8,by-.407,0)
+ jay.rotation.z=leaving?.39*depart:rest?.21*arrive:max(-.39,min(.32,vy*.048))
+ const beat=rest?sin(t*9)*.91:sin(14*(age-run.flap)+1.25)*.58+.56*exp(-7*(age-run.flap))
+ wings.forEach((w,i)=>w.rotation.x=(i===0?1:-1)*beat)
+ body.rotation.z=-.34*ride
+ brush.rotation.z=.57*ride
+ legs.forEach(l=>l.rotation.z=-.82*ride)
+ arms.forEach(a=>a.rotation.z=.85*ride)
+ squirrel.position.y=y+ride*.025
+}
+const names=['Branch Run','Squirrel Vision','Timber Rush','Sky Ride']
+let stage=0,rest=0,restFrom=0,duckPose=0,reason='',view=0
+const mode=()=>stage%4
+const crouching=()=>run.ducking
+function duck(){
+ if(state==='run'&&!rest&&mode()!==3)logInput(2)
+}
+function controls(){
+ const active=state==='run'
+ $('track').hidden=$('hud').hidden=!active||!!rest
+ $('duck').hidden=!active||!!rest||mode()===3
+ $('rest').hidden=!active||!rest
+ $('cue').hidden=true
+}
+function sync(){
+ ;({x,y,vy,ground,score,acorns,speed,age,land,phase,reason,stage,ticks}=run)
+ rest=run.rest/120
+}
+function effect(event,p){
+ if(event==='place')return obstacle(p)
+ sync()
+ switch(event){
+  case 'stage':
+   restFrom=mode()===2?1:0
+   $('complete').textContent='STAGE '+stage+' CLEAR  ·  '+score+' PTS'
+   $('next').textContent=names[mode()]
+   $('tip').textContent=['Back to the branches · Lap '+(1+stage/4),'Hold at the amber edge','Jump orange · Duck under teal','Tap to flap · Glide through the gaps'][mode()]
+   controls();burst(24,0xffc541)
+   ;[523,659,784,1046].forEach((f,j)=>tone(f,f,.35,j*.105))
+   break
+  case 'go':controls();tone(784,1200);burst(10,0xffc541);break
+  case 'flap':tone(440,810,.118);burst(4,0xb2ffff);break
+  case 'jump':tone(315,840,.21);burst(6,0xabc939);break
+  case 'nut':tone(940,1210);tone(1360,1580,.14,.08);burst(14,0xffc541);break
+  case 'land':burst(9,0xabc939);tone(156,65,.087);break
+  case 'spring':burst(14,0xffc541);tone(234,1160,.36);break
+ }
 }
 function reset(){
- ticks=fraction=0;events=[]
- score=acorns=stage=rest=distDone=view=0;record=false;reason=''
- readBest();course()
+ ticks=fraction=camY=duckPose=view=0;events=[];record=false
+ readBest();run.reset();sync()
+ for(let i=0;i<tiles.length;i++)tiles[i].position.x=(i-2)*12
+ for(const o of sparks)o.life=0
 }
 populate()
 platforms.forEach((p,i)=>{p.id=i;p.len=p.end-p.start;p.pool=[]})
 for(const tile of tiles){
  const copy=tile.clone();copy.scale.z=-1;farBank.add(copy)
 }
+const runway=platforms[0].g.clone()
+runway.children[1].visible=false;scene.add(runway)
+const run=new Run(platforms,effect)
 reset()
 function overlay(mode){
  if(mode==='paused')logInput(4)
- state=mode;clearKeys();controls()
- finish(mode==='over'?{ticks,events,points:score,date:today()}:null)
+ state=mode;run.clear();controls()
+ finish(mode==='over'?{rules:3,ticks,events,points:score,date:today()}:null)
  document.body.className='end';$('screen').hidden=false;$('hud').hidden=$('pause').hidden=$('cue').hidden=$('logo').hidden=true
  $('result').hidden=false
  const dead=mode==='over'
  const label=document.createElement('small')
- label.textContent='STAGE '+(stage+1)+' · '+names[stage%3].toUpperCase()+' · v2.2.0'
+ label.textContent='STAGE '+(stage+1)+' · '+names[stage%4].toUpperCase()+' · v2.3.0'
  $('result').innerHTML=(dead?record?'New daily best!':'Run complete':'Paused')+'<strong>'+score+' pts</strong>'
  $('result').prepend(label)
- $('help').textContent=(reason?reason+' · ':'')+Math.floor(distDone+x)+' m  ·  '+acorns+' acorn'+(acorns===1?'':'s')
+ $('help').textContent=(reason?reason+' · ':'')+Math.floor(x)+' m  ·  '+acorns+' acorn'+(acorns===1?'':'s')
  $('play').textContent=dead?'Tap to Retry':'Resume'
  showBest()
 }
@@ -472,7 +543,7 @@ function start(){
 }
 function press(){
  if(state!=='run'){start();return}
- if(!rest){logInput(0);hold=true;buffer=.125}
+ if(!rest)logInput(0)
 }
 window.addEventListener('pointerdown',e=>{if(e.isPrimary&&$('board').hidden&&!e.target.closest('button,form,#board'))press()})
 for(let event of ['pointerup','pointercancel'])window.addEventListener(event,e=>{if(e.isPrimary)releaseJump()})
@@ -489,55 +560,16 @@ $('play').onclick=start
 $('pause').onclick=()=>overlay('paused')
 $('sound').onclick=()=>{muted=!muted;$('wave').style.opacity=muted?0:1;tone(620,840)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='run')overlay('paused')})
-function step(dt){
- if(rest){
-  rest=max(0,rest-dt)
-  if(!rest){controls();tone(784,1046)}
-  return
- }
- age+=dt;speed=velocity();duckTime=max(0,duckTime-dt)
- if(buffer>0&&(ground||coyote>0)){
-  vy=8.75;ground=null;buffer=coyote=duckTime=0;duckHeld=false;tone(315,840,.21);burst(6,0xabc939)
- }
- const previous=Math.floor(x);x+=speed*dt;phase+=speed*dt*3.65;buffer-=dt;coyote-=dt;land-=dt
- if(ground&&x>ground.end+.075){
-  if(mode()===2)ground=platforms.find(p=>x>=p.start&&x<p.end)
-  else{ground=null;coyote=.105}
- }
- if(ground?.spring&&ground.end-x<.68){
-  ground=null;vy=10.46;coyote=0;buffer=0;burst(14,0xffc541);tone(234,1160,.36)
- }
- const old=y
- if(!ground){
-  vy-=(hold&&vy>0?17:23)*dt;y+=vy*dt
-  for(let p of platforms){
-   if(vy<=0&&old>=p.y&&y<=p.y&&x>=p.start-.14&&x<p.end+.08){
-    ground=p;y=p.y;vy=0;land=.155;burst(9,0xabc939);tone(156,65,.087);break
-   }
-  }
- }
- for(const p of platforms){
-  if(p.hazard&&abs(p.hx-x)<(mode()===2?.56:.54)&&(p.air?!crouching():y-p.y<.78)){
-   reason=p.air?'Duck under '+(mode()===2?'teal gates':'owls'):'Jump over '+(mode()===2?'orange barriers':'beetles')
-   burst(20,0xff5221);tone(195,46,.28);overlay('over');return
-  }
-  const reach=crouching()?.38:.84
-  if(p.n.visible&&abs(p.nx-x)<(p.high?.476:.58)&&abs(y+reach-p.ny)<(p.high?.376:.78)){
-   p.n.visible=false;acorns++;score+=p.gold?50:10;tone(940,1210);tone(1360,1580,.14,.08);burst(14,0xffc541)
-  }
- }
- score+=Math.floor(x)-previous
+function step(){
+ const old=run.rest
+ run.tick();sync()
+ if(old===241||old===121)tone(530,530,.09)
+ for(const tile of tiles)if(tile.position.x<x-31)tile.position.x+=72
  if(score>high){
   high=score;record=true
   try{localStorage.setItem('sj2-'+day,high)}catch{}
  }
- if(score>=(stage+1)*500){breathe();return}
- if(y< -4.14){reason='Missed the branch';burst(20,0xb2ffff);tone(330,52,.36);overlay('over');return}
- if(platforms[0].end<x-13){
-  const p=platforms.shift(),prev=platforms.at(-1)
-  place(p,prev,prev.i+1);platforms.push(p)
- }
- for(const tile of tiles)if(tile.position.x<x-31)tile.position.x+=72
+ if(reason){burst(20,y< -2?0xb2ffff:0xff5221);tone(255,46,.31);overlay('over')}
 }
 function hud(){
  if(rest){
@@ -553,16 +585,21 @@ function hud(){
  const next=platforms.find(p=>p.hazard&&p.hx>x-.12)
  const time=next?(next.hx-x)/speed:Infinity
  let hint=''
- if(ground&&time<.51&&!crouching())hint=next.air?'↓  Duck':'↑  Jump'
+ if(mode()===3&&age<1.6)hint="Tap to flap"
+ else if(ground&&time<.51-.18*run.pressure&&!crouching())hint=next.air?'↓  Duck':'↑  Jump'
  else if(ground&&mode()!==2&&!ground.spring&&(ground.end-x)/speed<(view>.9?.374:.29))hint=ground.i===0?'Tap now to jump':view>.9?'↑  Hold to leap':''
  $('cue').hidden=!hint
  $('cue').className=hint.includes('Duck')?'air':''
  $('cue').firstElementChild.textContent=hint
 }
 function animate(t,dt){
- const dusk=mode()===2?.82+.18*sin(x*.06):(1-cos(x*.026))*.5
+ const flight=mode()===3
+ const seconds=3-rest,blend=smooth(seconds/2.45)
+ const sky=flight?blend:mode()===0&&rest?1-blend:0
+ const rush=mode()===2?blend:flight?1-blend:0
+ const dusk=T.MathUtils.lerp((1-cos(x*.026))*.5,.9,rush)*(1-sky)
  scene.fog.color.setHex(0xffedbd).lerp(new T.Color(0x8497cf),dusk)
- scene.background.copy(scene.fog.color)
+ scene.fog.color.lerp(new T.Color(0xffb27b),sky);scene.background.copy(scene.fog.color)
  ambient.color.setHex(0xfff6df).lerp(new T.Color(0x9dbbff),dusk)
  sun.color.setHex(0xffe2ac).lerp(new T.Color(0xffae99),dusk)
  sun.intensity=2.5-1.03*dusk
@@ -570,7 +607,7 @@ function animate(t,dt){
  const title=state==='title',running=state==='run',hop=!ground
  duckPose+=((crouching()?1:0)-duckPose)*(1-exp(-dt*31))
  squirrel.scale.y=1-duckPose*.43
- let cycle=running&&!rest?sin(phase):0,bounce=hop?0:abs(cycle)*.089
+ let cycle=running?sin(phase):0,bounce=hop?0:abs(cycle)*.089
  squirrel.position.set(x,y+bounce,0)
  squirrel.rotation.y=title?-.91+.11*sin(t*.9):-.09
  body.rotation.z=title?.03*sin(2*t):hop?vy*.038:-.24-duckPose*.43
@@ -586,13 +623,23 @@ function animate(t,dt){
  legs[j].rotation.z=hop?-.99:cycle*sign*.84
  arms[j].rotation.z=title?.24:hop?1.37:.56-cycle*sign*.94
  }
+ fly(t)
+ runway.visible=flight&&!!rest
+ if(runway.visible){
+  runway.position.set(run.startX-11,0,0)
+  runway.scale.x=(11+pace(score)*.275)/platforms.find(p=>p.id===0).len
+ }
  shadow.visible=false;spring.visible=false
  for(let p of platforms){
+ if(p.thorns)for(const o of p.thorns)o.visible=flight&&abs(p.hx-x)<27
+ p.g.visible=!flight&&p.end>x-14&&p.start<x+38
+ p.n.rotation.y=t*2;p.n.rotation.z=.25*sin(t*3+p.i);p.n.position.y=p.ny+sin(t*3+p.i)*.091
+ if(flight)continue
  if(x>=p.start&&x<=p.end&&y>=p.y-.08){
  shadow.visible=true;shadow.position.set(x,p.y+.08,0);shadow.material.opacity=.83/(1+max(0,y-p.y))
  }
  if(p.spring&&p.end>x-2&&p.end<x+11){spring.visible=true;spring.position.set(p.end-.41,p.y+.016,0)}
- p.g.visible=p.end>x-10&&p.start<x+38
+
  if(p.enemy){
    p.enemy.visible=p.hx>x-7&&p.hx<x+31
    if(mode()!==2){
@@ -604,16 +651,18 @@ function animate(t,dt){
   p.g.children[1].material.emissiveIntensity=1+.46*sin(t*6)
  if(p.n){p.n.rotation.y=t*2;p.n.rotation.z=.25*sin(t*3);p.n.position.y=p.ny+sin(t*3+p.i)*.091}
  }
- const aspect=camera.aspect,dist=title?max(3.82,2.56/aspect):max(10.3,(10.95+max(0,speed-5)*1.51)/aspect)
+ const v=pace(score),swoop=rest?sin(pi*seconds/3):0
+ const width=10.95+min(11,(v-5)*.92)+sky*1.2
+ const aspect=camera.aspect,dist=title?max(3.82,2.56/aspect):max(10.3,width*(1-.31*swoop)/aspect)
  camY+=((ground?ground.y:min(y*.18,.55))-camY)*(1-exp(-dt*4))
  scene.fog.near=dist*.99;scene.fog.far=dist+24
- const aim=title?-.18:x+2.54+max(0,speed-5)*.42, level=title?.93:camY+dist*.11
- const tilt=title?.123:.29,pan=title?.2+.075*sin(t*.47):.13+.018*sin(x*.14)
+ const aim=title?-.18:x+width*(.239-.187*swoop), level=title?.93:T.MathUtils.lerp(camY+dist*.11,2.4,sky)
+ const tilt=title?.123:.29-.18*sky-.1*swoop,pan=title?.2+.075*sin(t*.47):.13+.018*sin(x*.14)+.41*swoop
  camera.position.set(aim+dist*sin(pan),level+dist*tilt,cos(pan)*dist)
-  const u=min(1,max(0,(3.5-rest-.25)/2.7)),ease=u*u*(3-2*u)
+  const u=min(1,max(0,(3-rest-.15)/2.55)),ease=u*u*(3-2*u)
  view=rest?restFrom+((mode()===1?1:0)-restFrom)*ease:mode()===1?1:0
  squirrel.visible=view<.965
- farBank.visible=view>.025
+ farBank.visible=view>.83
  tiles.forEach((tile,i)=>farBank.children[i].position.x=tile.position.x)
  if(view>0){
   const orbit=pan*(1-view)-view*1.571
@@ -625,8 +674,8 @@ function animate(t,dt){
  }
  camera.fov=53+view*29;camera.updateProjectionMatrix()
  camera.lookAt(T.MathUtils.lerp(aim,x+4,view),T.MathUtils.lerp(level,y+.39-.3*duckPose,view),0)
- streaks.visible=mode()===2&&!rest
- if(streaks.visible)streaks.children.forEach((o,i)=>o.position.x=x+wrap(3.77*i-t*speed*1.63,21)-7)
+ streaks.visible=(mode()===2&&!rest)||(stage>0&&rest<.29&&age<.44)
+ if(streaks.visible)streaks.children.forEach((o,i)=>o.position.x=x+wrap(3.77*i-x*1.63,21)-7)
 
  glint.position.set(x-3+sin(.12*x)*4,4.2,-6);glint.material.opacity=.48-dusk*.33
  sun.position.set(x+6,14,5);sun.target.position.x=x
@@ -653,7 +702,7 @@ function frame(now){
  t+=dt
  if(state==='run'){
   fraction+=dt*120
-  while(fraction>=1&&state==='run'){fraction--;ticks++;step(1/120)}
+  while(fraction>=1&&state==='run'){fraction--;step()}
  }
  animate(t,dt)
  if(total++%[6,3,2][quality]===0){

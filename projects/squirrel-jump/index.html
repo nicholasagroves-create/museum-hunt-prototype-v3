@@ -58,8 +58,12 @@ body.end #result{margin-top:0;font-size:clamp(22px,4.2vh,38px)}
 body.end footer{gap:2vh}
 @media(max-height:650px){body.end #result small,body.end #help,body.end #best{display:none}}
 @media(orientation:landscape){body.end section{flex-wrap:wrap;gap:1vh}#enter{width:35vw}}
+#rest{align-content:start;padding-top:calc(env(safe-area-inset-top) + 9vh);gap:7px;background:linear-gradient(#09212add,#14333b88 23%,transparent 44%)}
+#count{font:1000 clamp(24px,5vh,45px) system-ui;background:#103b3bee;border-radius:50%;width:1.6em;line-height:1.6em;border:2px solid #ffd15b;margin-top:6px}
+#rest strong{font-size:clamp(24px,7.5vw,42px)}
+@media(orientation:landscape){#rest{justify-items:start;padding:6vh 4vw;gap:2px}}
 </style></head><body><main>
-<section id="screen"><header id="logo"><small>CURIOSITY WORKS · v2.2.0</small><h1>SQUIRREL<span>JUMP</span></h1></header>
+<section id="screen"><header id="logo"><small>CURIOSITY WORKS · v2.3.0</small><h1>SQUIRREL<span>JUMP</span></h1></header>
 <div id="result" hidden></div>
 <form id="enter" hidden><div><input id="nickname" required maxlength="16" aria-label="Public nickname" autocomplete="off" placeholder="Nickname" enterkeyhint="send"><button id="post">Post score</button></div><span id="feedback" aria-live="polite"></span></form>
 <footer><div id="best"></div><button id="play">Tap to Play</button><div id="help">Tap to jump · Hold to leap · Duck under owls</div><button id="leaders">★ Daily leaderboard</button></footer></section>
@@ -73,4 +77,4 @@ body.end footer{gap:2vh}
 <h2>Daily leaderboard</h2><p>Best run per browser · Resets at midnight ET</p>
 <div id="summary" aria-live="polite"></div><ol id="standings"></ol>
 <div><button id="refresh">Refresh</button><button id="closeBoard">Back to game</button></div></article></div>
-</main><script src="play.js?v=2.2.0"></script></body></html>
+</main><script src="play.js?v=2.3.0"></script></body></html>
