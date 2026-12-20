@@ -20,7 +20,7 @@ test('transitions keep moving for exactly three seconds with scoring suspended',
   assert.ok(r.speed>slow*5)
   assert.equal(r.level,stage%10)
   assert.equal(r.buffer,0)
-  assert.equal(r.y,r.mode===3?1.7:0)
+  assert.equal(r.y,r.mode===3?1.7:r.mode===7?r.vineTip(r.anchor).y:0)
  }
 })
 
@@ -45,8 +45,7 @@ while(!r.reason&&r.ticks<100000){
  if(!r.rest&&r.score<10500&&r.ticks%6===0){
   const h=r.parts.find(p=>p.hazard&&p.hx>r.x)
   if(r.mode===7){
-   if(r.anchor&&(r.x-r.anchor.hx)/r.speed>.175)input(1)
-   else if(!r.hold&&!r.anchor)input(0)
+   if(r.releaseOpen&&r.beat>.46)input(0)
   }else if(r.special){
    if(h&&(h.hx-r.x)/r.speed<.43){
     if(h.jump&&!r.y)input(r.mode===6?0:2)
@@ -92,5 +91,28 @@ test('all new modes punish inaction',()=>{
   r.reset(i)
   while(!r.reason&&r.ticks<2400)r.tick()
   assert.ok(r.reason&&r.reason!=='Stage mastered',String(i))
+ }
+})
+
+test('one tap per swing clears the canyon across the entire green window',()=>{
+ for(const when of [.30,.42,.52,.67]){
+  const r=new Run()
+  r.reset(7)
+  while(r.rest)r.tick()
+  let taps=0
+  while(!r.reason&&r.ticks<10000){
+   if(r.swing&&r.beat>=when){
+    assert.ok(r.releaseOpen)
+    r.input(0);taps++
+    assert.ok(!r.swing)
+   }
+   r.tick()
+   if(r.swing){
+    const tip=r.vineTip(r.anchor)
+    assert.ok(Math.abs(r.y-tip.y)<1e-6&&Math.abs(r.x-tip.x)<1e-6)
+   }
+  }
+  assert.equal(r.reason,'Stage mastered')
+  assert.equal(taps,r.lastHook+(r.swing?0:1))
  }
 })

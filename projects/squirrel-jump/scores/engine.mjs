@@ -9,6 +9,9 @@ function travel(t){
  const a=min(t,.4),b=max(0,t-2.4)
  return .19*t+.81*(a-a*a/.8+b*b/1.2)
 }
+// Vines move on the same clock as the player, including during replays.
+const radius=5.65,amplitude=.84,spacing=12,sweep=.68
+const offset=radius*sin(amplitude),height=radius*(1-Math.cos(amplitude))
 export class Run{
  constructor(parts,emit=()=>{}){
   this.parts=parts||Array.from({length:10},(_,id)=>({id,gold:id%5===0,n:{}}))
@@ -32,6 +35,13 @@ export class Run{
  get span(){return this.level===9?100:500}
  get target(){return (this.stage+1)*500-(this.level===9?(4-this.section)*100:0)}
  get swing(){return this.mode===7&&this.anchor!=null}
+ get beat(){return this.vineTick/this.period}
+ get releaseOpen(){return this.swing&&!this.rest&&this.beat>=.30&&this.beat<=sweep}
+ vineTip(p){
+  const phase=this.lastHook+this.beat-p.i
+  const angle=-amplitude*Math.cos(Math.PI*(phase>sweep&&phase<=.72?sweep:phase)/sweep)
+  return {x:p.hx+radius*sin(angle),y:radius*(1-Math.cos(angle)),angle}
+ }
  get ducking(){return !!this.ground&&(this.duckHeld||this.duckTime>0)}
  get pressure(){return 1-Math.exp(-this.score/3100)}
  clear(){this.duckHeld=this.hold=false;this.duckTime=this.buffer=0}
@@ -40,13 +50,11 @@ export class Run{
   if(this.special){
    if(code===4){this.clear();return}
    if(this.mode===7){
-    if(code===0)this.hold=true
-    if(code===1){
-     this.hold=false
-     if(this.swing){
-      this.vy=max(-4,min(10,(this.x-this.anchor.hx)*2.35))
-      this.anchor=null;this.emit('jump')
-     }
+    // A short grace period on either side of the lit window.
+    if(code===0&&this.swing){
+     if(this.beat<.23){this.reason='Wait for the green ring';return}
+     this.depart={x:this.x,y:this.y,beat:this.beat}
+     this.anchor=null;this.emit('jump')
     }
    }else if(this.mode===6){
     if(code===0)this.buffer=.13
@@ -66,12 +74,14 @@ export class Run{
  }
  course(){
   this.clear()
-  this.anchor=null;this.lastHook=-1
+  this.anchor=null;this.lastHook=-1;this.vineTick=0
+  this.period=max(112,Math.round(204*pace(3500)/pace(this.score)))
   this.side=this.lane=this.mode===6?0:-1
   this.vy=this.age=this.coyote=this.land=this.flap=0
   this.parts.sort((a,b)=>a.id-b.id)
   this.parts.forEach((p,i)=>this.place(p,this.parts[i-1],i))
   this.ground=this.mode===3||this.special?null:this.parts[0]
+  if(this.mode===7){this.anchor=this.parts[0];this.lastHook=0}
  }
  place(p,prev,i){
   const rush=this.mode===2,flight=this.mode===3,v=pace(this.score),q=this.pressure
@@ -80,8 +90,8 @@ export class Run{
   if(this.special){
    const m=this.mode,river=m===6,vine=m===7
    const jump=m===4&&i%6===3||river&&i%4===2
-   const interval=vine?1.02:jump||i&&prev?.jump?1.12:river?1.02-.24*q:m===5?.91-.31*q:.84-.32*q
-   p.hx=i?prev.hx+v*(interval+.055*sin(i*2.2)):this.launch+v*(vine?.48:1.36)
+   const interval=jump||i&&prev?.jump?1.12:river?1.02-.24*q:m===5?.91-.31*q:.84-.32*q
+   p.hx=vine?this.launch+offset+spacing*i:i?prev.hx+v*(interval+.055*sin(i*2.2)):this.launch+v*1.36
    p.start=p.hx-.55;p.end=p.hx+.55;p.jump=jump;p.ramp=m===4&&i%12===9
    p.safe=river?[1,0,-1,-1,0,1,1,0,-1,0][i%10]:[1,-1,1,1,-1,1,-1,-1,1,-1,-1,1][i%12]
    p.y=0;p.nx=p.hx;p.ny=vine?.83:jump?2.15:.78
@@ -138,8 +148,9 @@ export class Run{
    const drop=smooth((t-.55)/1.83)
    this.y=(from+(2.55-from)*smooth(t/.65))*(1-drop)+1.45*sin(Math.PI*drop)
   }else this.y=from*(1-smooth(t/.67))
+  if(this.mode===7)this.y+=height*smooth((t-1.5)/1.5)
   if(this.rest===0){
-   this.y=this.mode===3?1.7:0
+   this.y=this.mode===3?1.7:this.mode===7?height:0
    this.vy=this.mode===3?4.9:0
    this.emit('go')
   }
@@ -150,6 +161,7 @@ export class Run{
   if(this.rest){this.glide();return}
   const flight=this.mode===3
   this.age+=dt;this.speed=pace(this.score);this.duckTime=max(0,this.duckTime-dt)
+  const previous=floor(this.x)
   if(this.special)this.challenge()
   else if(flight){
    if(this.buffer>0){
@@ -160,8 +172,9 @@ export class Run{
   }else if(this.buffer>0&&(this.ground||this.coyote>0)){
    this.vy=8.75;this.ground=null;this.buffer=this.coyote=this.duckTime=0;this.duckHeld=false;this.emit('jump')
   }
-  const previous=floor(this.x)
-  this.x+=this.speed*dt;this.phase+=this.speed*dt*3.65
+  if(this.reason)return
+  if(this.mode!==7)this.x+=this.speed*dt
+  this.phase+=this.speed*dt*3.65
   this.buffer-=dt;this.coyote-=dt;this.land-=dt
   if(!flight&&!this.special)this.run()
   else if(flight&&(this.y< -2.96||this.y>6.4)){this.reason=this.y<0?'Tap to stay aloft':'Let the bird glide';return}
@@ -184,7 +197,7 @@ export class Run{
   }
   this.score+=floor(this.x)-previous
   if(this.score>=this.target){this.transition();return}
-  if(this.y< -4.14){this.reason=this.mode===7?'Hold to catch the vine':'Missed the branch';return}
+  if(this.y< -4.14){this.reason='Missed the branch';return}
   if(this.parts[0].end<this.x-13){
    const p=this.parts.shift(),prev=this.parts.at(-1)
    this.place(p,prev,prev.i+1);this.parts.push(p)
@@ -192,19 +205,23 @@ export class Run{
  }
  challenge(){
   if(this.mode===7){
-   // Catch on the approach. The upswing supplies the launch velocity.
-   if(!this.swing&&this.hold){
-    const hook=this.parts.find(p=>p.i>this.lastHook&&p.hx>=this.x&&p.hx-this.x<=this.speed*.46)
-    if(hook&&this.y> -1.65&&this.y<4.2){
-     this.catchAge=this.age;this.catchY=this.y;this.anchor=hook;this.lastHook=hook.i;this.emit('switch')
-    }
-   }
+   this.vineTick++
    if(this.swing){
-    const u=(this.x-this.anchor.hx)/this.speed
-    this.y=this.catchY+(2.15*(1-Math.cos(u*4.6))-this.catchY)*smooth((this.age-this.catchAge)/.18)
-    if(u>.375-.075*this.pressure)this.reason='Release on the upswing'
-   }else if(this.lastHook>=0||this.age>.42){
-    this.vy-=24*dt;this.y+=this.vy*dt
+    if(this.beat>.72){this.reason='Tap as the vine swings forward';return}
+    const tip=this.vineTip(this.anchor)
+    this.x=tip.x;this.y=tip.y
+   }else{
+    const a=this.depart,u=(this.beat-a.beat)/(1-a.beat)
+    const end=this.launch+spacing*(this.lastHook+1)
+    const lift=1.25+2*(sweep-a.beat)
+    this.x=a.x+(end-a.x)*u
+    this.y=a.y+(height-a.y)*u+4*lift*u*(1-u)
+    this.vy=(height-a.y+4*lift*(1-2*u))/((1-a.beat)*this.period*dt)
+    if(this.vineTick>=this.period){
+     this.lastHook++;this.vineTick=0;this.vy=0
+     this.anchor=this.parts.find(p=>p.i===this.lastHook)
+     this.emit('catch')
+    }
    }
    return
   }
