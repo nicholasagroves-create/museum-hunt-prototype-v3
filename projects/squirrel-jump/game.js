@@ -469,7 +469,7 @@ function fly(t){
  squirrel.position.y=y+ride*.025
 }
 const names=['Branch Run','Squirrel Vision','Timber Rush','Sky Ride','Leaf Racers','Tree Climber','River Rapids','Spider Canyon','Midnight Escape','Forest Frenzy']
-const tips=['Hold to leap · Duck under owls','Hold at the amber edge','Jump orange · Duck under teal','Tap to flap · Glide through the gaps','Tap to switch · Swipe up to jump','Tap to switch trunks','Drag to steer · Tap to jump','Hold to catch · Release just past the vine','Duck the owls · Jump the beetles']
+const tips=['Hold to leap · Duck under owls','Hold at the amber edge','Jump orange · Duck under teal','Tap to flap · Glide through the gaps','↑ ↓ Pick a lane · Jump over logs','Tap to switch trunks','Drag to steer · Tap to jump','Hold to catch · Release just past the vine','Duck the owls · Jump the beetles']
 const drawAdventure=adventure({scene,group,mesh,stone,ball,pole,bake,leaf,twig,cone,fern,leaves,prefabs,squirrel,water,camera,farBank})
 function announce(){
  const m=mode()
@@ -485,6 +485,7 @@ function duck(){
 }
 function controls(){
  const active=state==='run'
+ $('leafPad').hidden=!active||!!rest||mode()!==4
  $('track').hidden=$('hud').hidden=!active||!!rest
  $('duck').hidden=!active||!!rest||mode()===3||run.special
  $('rest').hidden=!active||!rest
@@ -540,7 +541,7 @@ function overlay(mode){
  $('result').hidden=false
  const dead=mode==='over'
  const label=document.createElement('small')
- label.textContent=(practice>=0?'PRACTICE · ':'STAGE '+(stage+1)+' · ')+names[run.level].toUpperCase()+' · v2.4.1'
+ label.textContent=(practice>=0?'PRACTICE · ':'STAGE '+(stage+1)+' · ')+names[run.level].toUpperCase()+' · v2.4.2'
  $('result').innerHTML=(dead?practice>=0?reason==='Stage mastered'?'Stage cleared!':'Practice complete':record?'New daily best!':'Run complete':'Paused')+'<strong>'+(practice>=0?min(500,score-practice*500):score)+' pts</strong>'
  $('result').prepend(label)
  $('help').textContent=(reason?reason+' · ':'')+Math.floor(x)+' m  ·  '+acorns+' acorn'+(acorns===1?'':'s')
@@ -581,20 +582,41 @@ $('practice').onclick=()=>{
  $('practiceMenu').hidden=false
 }
 $('back').onclick=()=>$('practiceMenu').hidden=true
+// Resolve absolute lane choices into the existing replay event.
+function leafLane(lane){
+ if(state==='run'&&!rest&&mode()===4&&run.lane!==lane)logInput(0)
+}
+const lanes=$('lanes')
+function selectLane(e){
+ const box=lanes.getBoundingClientRect()
+ leafLane(e.clientY<box.top+box.height/2?-1:1)
+}
+lanes.onpointerdown=e=>{
+ e.preventDefault()
+ lanes.setPointerCapture(e.pointerId)
+ selectLane(e)
+}
+lanes.onpointermove=e=>{
+ if(lanes.hasPointerCapture(e.pointerId))selectLane(e)
+}
+$('leafJump').onpointerdown=e=>{
+ e.preventDefault()
+ if(mode()===4&&!rest)logInput(2)
+}
 let gesture=null
 function steer(clientX){
  const code=5+min(2,max(0,Math.floor(3*clientX/innerWidth)))
  if(run.lane!==code-6)logInput(code)
 }
 window.addEventListener('pointerdown',e=>{
- if(!e.isPrimary||!$('board').hidden||!$('practiceMenu').hidden||e.target.closest('button,form,#board,#practiceMenu'))return
- if(state==='run'&&!rest&&[4,6].includes(mode())){
+ if(!e.isPrimary||!$('board').hidden||!$('practiceMenu').hidden||e.target.closest('button,form,#board,#practiceMenu,#leafPad'))return
+ if(state==='run'&&mode()===4)return
+ if(state==='run'&&!rest&&mode()===6){
   gesture={x:e.clientX,y:e.clientY,mode:mode(),done:false}
  }else press()
 })
 window.addEventListener('pointermove',e=>{
  if(!gesture||!e.isPrimary||rest||mode()!==gesture.mode)return
- if(mode()===4&&!gesture.done&&gesture.y-e.clientY>21){logInput(2);gesture.done=true}
  if(mode()===6&&(gesture.done||abs(e.clientX-gesture.x)>7)){gesture.done=true;steer(e.clientX)}
 })
 for(let event of ['pointerup','pointercancel'])window.addEventListener(event,e=>{
@@ -605,7 +627,14 @@ for(let event of ['pointerup','pointercancel'])window.addEventListener(event,e=>
 window.onkeydown=e=>{
  if(!$('practiceMenu').hidden||!$('board').hidden||e.target.tagName==='INPUT')return
  if(mode()===6&&['ArrowLeft','ArrowRight'].includes(e.code)&&!e.repeat)logInput(6+max(-1,min(1,run.lane+(e.code==='ArrowLeft'?-1:1))))
- if(e.code==='ArrowUp'&&mode()===4&&!e.repeat)logInput(2)
+ if(state==='run'&&mode()===4&&['ArrowUp','ArrowDown','KeyW','KeyS','Space'].includes(e.code)){
+  e.preventDefault()
+  if(!e.repeat&&!rest){
+   if(e.code==='Space')logInput(2)
+   else leafLane(['ArrowUp','KeyW'].includes(e.code)?-1:1)
+  }
+  return
+ }
  if(['ArrowDown','KeyS'].includes(e.code)){e.preventDefault();if(!e.repeat)duck()}
  if(e.code==='Space'){e.preventDefault();if(!e.repeat)press()}
  if(e.code==='KeyP'&&!e.repeat){if(state==='run')overlay('paused');else if(state==='paused')start()}
@@ -646,9 +675,17 @@ function hud(){
  const next=platforms.find(p=>p.hazard&&p.hx>x-.12)
  const time=next?(next.hx-x)/speed:Infinity
  let hint=''
- if(run.special){
+ if(mode()===4){
+  $('laneUp').classList.toggle('chosen',run.lane===-1)
+  $('laneDown').classList.toggle('chosen',run.lane===1)
+  if(time<.69){
+   if(next.ramp)hint='Mushroom boost!'
+   else if(next.jump)hint=time<.52&&y===0?'Jump!':''
+   else if(run.lane!==next.safe)hint=next.safe===-1?'↑ Up':'↓ Down'
+  }else if(age<1.1)hint=tips[4]
+ }else if(run.special){
   if(mode()===7)hint=run.swing?(x>run.anchor.hx+speed*.105?'Release!':'Swing…'):'Hold to grab'
-  else if(time<.62)hint=next.ramp?'Mushroom boost!':next.jump?(mode()===4?'↑ Swipe up':'↑ Tap to jump'):mode()===5||mode()===4?(run.lane!==next.safe?'Switch!':''):['← Left','Center','Right →'][next.safe+1]
+  else if(time<.62)hint=next.jump?'↑ Tap to jump':mode()===5?(run.lane!==next.safe?'Switch!':''):['← Left','Center','Right →'][next.safe+1]
   else if(age<1.1)hint=tips[mode()]
  }
  else if(mode()===3&&age<1.6)hint="Tap to flap"
@@ -701,6 +738,7 @@ function animate(t,dt){
   runway.scale.x=(11+pace(score)*.275)/platforms.find(p=>p.id===0).len
  }
  shadow.visible=false;spring.visible=false
+ if(mode()===4){shadow.visible=true;shadow.position.set(x,.06,run.side*1.28);shadow.material.opacity=.92/(1+.12*y)}
  for(let p of platforms){
  if(p.thorns)for(const o of p.thorns)o.visible=flight&&abs(p.hx-x)<27
  p.g.visible=!run.special&&!flight&&p.end>x-14&&p.start<x+38

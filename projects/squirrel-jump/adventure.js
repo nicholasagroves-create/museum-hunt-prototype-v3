@@ -118,10 +118,20 @@ export function adventure({scene,group,mesh,stone,ball,pole,bake,leaf,twig,cone,
     water.material.uniforms.tint.value.setHex(0x007b83)
    }
    farBank.visible=river
-   camera.position.set(x-(river?7.7:10),river?5.8:13,river?z*.46:7)
-   camera.fov=river?68:59;camera.updateProjectionMatrix()
-   camera.lookAt(x+(river?2.2:4.8),0,0)
-   scene.fog.near=river?16:17;scene.fog.far=scene.fog.near+31
+   if(surf){
+    // Look across both lanes, keeping the rider left of centre.
+    const width=Math.min(23,Math.max(16,r.speed*1.38))
+    const dist=Math.max(11,width/camera.aspect)
+    const aim=x+width*.258
+    camera.position.set(aim,dist*.64+1,dist*.77)
+    camera.fov=53;camera.lookAt(aim,1,0)
+    scene.fog.near=dist;scene.fog.far=dist+26
+   }else{
+    camera.position.set(x-7.7,5.8,z*.46)
+    camera.fov=68;camera.lookAt(x+2.2,0,0)
+    scene.fog.near=16;scene.fog.far=47
+   }
+   camera.updateProjectionMatrix()
   }
   if(climb){
    walls.position.set(x,-(x%4),0)

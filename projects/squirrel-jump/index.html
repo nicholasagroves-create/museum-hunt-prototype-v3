@@ -72,12 +72,23 @@ body.end footer{gap:2vh}
 .links button,#leaders{font-size:13px;padding:10px 12px}
 #ranked,#back{color:#ffdf89}
 @media(max-height:700px){body.end footer{gap:1.5vh}body.end section{gap:2vh}}
+#leafPad{position:absolute;inset:auto 6vw calc(5vh + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between}
+#lanes{display:grid;gap:7px;pointer-events:auto}
+#lanes button{width:clamp(90px,27vw,130px);height:clamp(54px,8vh,82px);padding:0;border-radius:21px;border:2px solid #9cecd9;box-shadow:0 4px #09242b;font-size:17px;letter-spacing:.04em}
+#lanes .chosen{background:#8af4d9;color:#123841;border-color:#d8fff6}
+#leafJump{width:clamp(92px,26vw,120px);aspect-ratio:1;border-radius:50%;background:linear-gradient(#ffe971,#ffad24);border:3px solid #fff5be;box-shadow:0 6px #a94818,0 9px #452721;color:#462619;font-size:19px;letter-spacing:.04em}
+#leafJump:active{transform:translateY(5px);box-shadow:0 1px #a94818,0 4px #452721}
+#leafPad:not([hidden]) ~ #cue{top:65%}
+@media(orientation:landscape){#leafPad{inset:auto 3vw 4vh}#leafPad:not([hidden]) ~ #cue{top:78%}}
 </style></head><body><main>
-<section id="screen"><header id="logo"><small>CURIOSITY WORKS · v2.4.1</small><h1>SQUIRREL<span>JUMP</span></h1></header>
+<section id="screen"><header id="logo"><small>CURIOSITY WORKS · v2.4.2</small><h1>SQUIRREL<span>JUMP</span></h1></header>
 <div id="result" hidden></div>
 <form id="enter" hidden><div><input id="nickname" required maxlength="16" aria-label="Public nickname" autocomplete="off" placeholder="Nickname" enterkeyhint="send"><button id="post">Post score</button></div><span id="feedback" aria-live="polite"></span></form>
 <footer><div id="best"></div><button id="play">Tap to Play</button><div id="help">Tap to jump · Hold to leap · Duck under owls</div><button id="ranked" hidden>Start ranked run</button><div class="links"><button id="practice">Practice</button><button id="leaders">★ Daily leaderboard</button></div></footer></section>
 <div id="hud" hidden><b id="meters"></b><b id="nuts"></b></div>
+<div id="leafPad" hidden>
+<div id="lanes"><button id="laneUp">↑ UP</button><button id="laneDown">↓ DOWN</button></div>
+<button id="leafJump">JUMP</button></div>
 <div id="cue" hidden><span>Tap now to jump</span></div>
 <div id="track" hidden><span id="stage"></span><div><i id="fill"></i></div><span id="goal"></span></div>
 <button id="duck" hidden>⌄ DUCK</button>
@@ -89,4 +100,4 @@ body.end footer{gap:2vh}
 <div><button id="refresh">Refresh</button><button id="closeBoard">Back to game</button></div></article></div>
 <div id="practiceMenu" hidden role="dialog" aria-label="Practice"><article>
 <h2>Practice</h2><p><span id="practiceHint">Reach a stage in a ranked run to unlock it here.</span><br>Practice scores stay off the leaderboard.</p>
-<div id="levels"></div><button id="back">Back</button></article></div></main><script src="play.js?v=2.4.1"></script></body></html>
+<div id="levels"></div><button id="back">Back</button></article></div></main><script src="play.js?v=2.4.2"></script></body></html>

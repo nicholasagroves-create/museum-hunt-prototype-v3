@@ -1,4 +1,4 @@
-# Squirrel Jump 2.4.1
+# Squirrel Jump 2.4.2
 
 An original WebGL 2 woodland runner for Curiosity Works Sandbox. Requires Node 20+ to build.
 
@@ -14,7 +14,7 @@ Every 500 points the action slows for three seconds, then accelerates again. The
 2. Squirrel Vision moves into first person. Use the amber edge and cues to judge takeoff.
 3. Timber Rush returns to the side camera on a continuous path. Jump orange barriers and duck under teal gates.
 4. Sky Ride starts at 1,500. The squirrel jumps onto a blue jay. Tap once per wingbeat to rise, and glide between taps. Thread the gaps between thorns. At 2,000 the squirrel dismounts onto an autumn leaf.
-5. Leaf Racers pairs tap-to-switch lanes with upward swipes over logs. Mushrooms launch automatically. Keyboard uses Space and Up.
+5. Leaf Racers and its Forest Frenzy segment use the left Up and Down buttons to select lanes. Slide between them or tap either one. Tap Jump on the right to clear logs. Mushrooms launch automatically. Keyboard uses Up, Down and Space.
 6. Tree Climber scrolls vertically. Tap or use Space to swap trunks before branches and spiders.
 7. River Rapids uses three channels. Drag into the left, middle or right third to steer the rolling log. Tap to jump the crossbars. Keyboard uses Left, Right and Space.
 8. Spider Canyon uses hold to grab the next vine and release on the upswing to launch.
