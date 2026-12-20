@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>Squirrel Jump</title>
+<meta name="theme-color" content="#123c39"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon192.png">
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#143f37;color:#fff8df;font: bold 16px system-ui;text-align:center;overflow:hidden}
+canvas,main,section{position:fixed;inset:0;width:100%;height:100%}
+main{background:radial-gradient(ellipse,transparent 52%,#03222350);pointer-events:none}
+section{background:linear-gradient(#0d3b3d66,transparent 36% 62%,#092f30cd);display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:calc(7vh + env(safe-area-inset-top)) 0 calc(5vh + env(safe-area-inset-bottom))}
+[hidden]{display:none!important}
+h1{margin:0;font:1000 min(16vw,8vh) / .98 system-ui;letter-spacing:-.065em;transform:rotate(-5deg);filter:drop-shadow(0 5px #342022) drop-shadow(0 5px 6px #132d2888);paint-order:stroke fill;-webkit-text-stroke:.15em #472921}
+h1 span{display:block;color:#ffbd38;font-size:1.42em;text-shadow:0 .04em #e47719}
+small{letter-spacing:.22em;font-size:11px;text-shadow:0 2px 4px #0e241d;display:block;margin-bottom:2vh}
+button,b{font:900 16px system-ui;color:inherit;background:#0c3334d9;border:1px solid #fff4;border-radius:30px;box-shadow:0 3px 6px #08202333;padding:10px 16px;pointer-events:auto}
+button{cursor:pointer}button:active{transform:translateY(3px)}
+#play{background:linear-gradient(#ffe36c,#ffad24);color:#472711;border:3px solid #fff6c3;box-shadow:0 6px #aa511d,0 9px 0 3px #442620,0 15px 22px #061f1f66;font-size:clamp(18px,2.8vh,26px);width:min(67vw,310px);padding:1.5vh 0;letter-spacing:.03em}
+footer{display:grid;justify-items:center;gap:2.6vh;text-shadow:0 2px 3px #173235;font-size:14px}
+nav{position:absolute;top:calc(env(safe-area-inset-top) + 14px);right:14px;display:flex;gap:8px}nav button{width:44px;height:44px;padding:9px}svg{fill:currentColor}
+#hud{position:absolute;top:calc(env(safe-area-inset-top) + 14px);left:12px;display:flex;align-items:center;gap:7px}i{font-style:normal;color:#ffcf52}
+#cue{position:absolute;top:75%;width:100%;text-shadow:0 2px 5px #022;letter-spacing:.04em}
+#cue span{background:#092c32bb;border-radius:26px;padding:10px 18px}
+#result{margin-top:9vh;font-size:clamp(26px,5vh,54px);letter-spacing:-.04em;text-shadow:0 4px 5px #142827}
+#result strong{display:block;font-size:1.6em;color:#ffd15b}
+body.end section{background:#08262e99}
+@media(orientation:landscape){section{flex-direction:row;justify-content:space-around}#play{width:35vw}#result{margin:0}}
+</style></head><body><main>
+<section id="screen"><header id="logo"><small>CURIOSITY WORKS</small><h1>SQUIRREL<span>JUMP</span></h1></header>
+<div id="result" hidden></div>
+<footer><div id="best"></div><button id="play">Tap to Play</button><div id="help">Tap to jump · Hold to leap farther</div></footer></section>
+<div id="hud" hidden><b id="meters"></b><b id="nuts"></b></div>
+<div id="cue" hidden><span>Tap now to jump</span></div>
+<nav><button id="sound" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M2 9h5l6-5v16l-6-5H2z"/><path id="wave" d="M16 7q5 5 0 10M19 4q8 8 0 16" stroke="currentColor" stroke-width="2" fill="none"/></svg></button><button id="pause" aria-label="Pause" hidden><svg viewBox="0 0 24 24"><path d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg></button></nav>
+</main><script src="play.js"></script></body></html>

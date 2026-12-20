@@ -1,0 +1,1 @@
+{"private":true,"scripts":{"build":"mkdir -p dist && cp index.html icon*.png manifest.webmanifest sw.js dist && esbuild game.js --bundle --minify --outfile=dist/play.js && cp node_modules/three/LICENSE dist/three-license.txt"},"dependencies":{"three":"0.170.0","esbuild":"0.28.2"}}
