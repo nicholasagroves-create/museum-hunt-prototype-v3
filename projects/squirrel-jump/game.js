@@ -444,7 +444,10 @@ function overlay(mode){
  document.body.className='end';$('screen').hidden=false;$('hud').hidden=$('pause').hidden=$('cue').hidden=$('logo').hidden=true
  $('result').hidden=false
  const dead=mode==='over'
+ const label=document.createElement('small')
+ label.textContent='STAGE '+(stage+1)+' · '+names[stage%3].toUpperCase()+' · v2.1.1'
  $('result').innerHTML=(dead?record?'New daily best!':'Run complete':'Paused')+'<strong>'+score+' pts</strong>'
+ $('result').prepend(label)
  $('help').textContent=(reason?reason+' · ':'')+Math.floor(distDone+x)+' m  ·  '+acorns+' acorn'+(acorns===1?'':'s')
  $('play').textContent=dead?'Tap to Retry':'Resume'
  showBest()
@@ -655,4 +658,4 @@ function frame(now){
  }
 }
 requestAnimationFrame(frame)
-if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})
+if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{})
