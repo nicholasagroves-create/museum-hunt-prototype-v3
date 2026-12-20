@@ -1,23 +1,23 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Run,pace,replayCircuit} from './engine.mjs'
+import {Run,pace,replayCircuit,startOf,LAP} from './engine.mjs'
 
-test('transitions keep moving for exactly three seconds with scoring suspended',()=>{
+test('transitions keep moving for 1.4 seconds with scoring suspended',()=>{
  const r=new Run()
  for(let stage=1;stage<=10;stage++){
-  r.score=stage*500
+  r.score=startOf(stage)
   if(stage===10)r.section=4
   r.transition()
   let previous=r.x,slow=Infinity
-  for(let i=1;i<=360;i++){
+  for(let i=1;i<=168;i++){
    r.input(0);r.tick()
    assert.ok(r.x>previous)
    previous=r.x
    slow=Math.min(slow,r.speed)
-   assert.equal(r.score,stage*500)
-   assert.equal(r.rest,360-i)
+   assert.equal(r.score,startOf(stage))
+   assert.equal(r.rest,168-i)
   }
-  assert.ok(r.speed>slow*5)
+  assert.ok(slow>pace(r.score)*.61&&r.speed>slow*1.5)
   assert.equal(r.level,stage%10)
   assert.equal(r.buffer,0)
   assert.equal(r.y,r.mode===3?1.7:r.mode===7?r.vineTip(r.anchor).y:0)
@@ -30,7 +30,7 @@ test('score always adds speed, including after the fourth circuit',()=>{
 
 test('a ride needs repeated taps and cannot be cleared by holding',()=>{
  const r=new Run()
- r.stage=2;r.score=1500;r.transition()
+ r.stage=2;r.score=startOf(3);r.transition()
  while(r.rest)r.tick()
  r.input(0)
  for(let i=0;i<180;i++)r.tick()
@@ -41,8 +41,8 @@ test('a real input sequence clears two circuits and verifies at the exact ending
 const r=new Run(),events=[]
 let lastFlap=-100
 function input(e){events.push(r.ticks*8+e);r.input(e)}
-while(!r.reason&&r.ticks<100000){
- if(!r.rest&&r.score<10500&&r.ticks%6===0){
+while(!r.reason&&r.ticks<160000){
+ if(!r.rest&&r.score<2*LAP+750&&r.ticks%6===0){
   const h=r.parts.find(p=>p.hazard&&p.hx>r.x)
   if(r.mode===7){
    if(r.releaseOpen&&r.beat>.46)input(0)
@@ -67,7 +67,7 @@ while(!r.reason&&r.ticks<100000){
  r.tick()
 
 }
- assert.ok(r.score>=10500)
+ assert.ok(r.score>=2*LAP+750)
  assert.equal(replayCircuit(r.ticks,events),r.score)
  assert.equal(replayCircuit(r.ticks+1,events),null)
 })
@@ -75,9 +75,9 @@ test('practice ends at its boundary and cannot advance the stage',()=>{
  for(let i=0;i<10;i++){
   const r=new Run()
   r.reset(i)
-  assert.equal(r.score,i*500)
+  assert.equal(r.score,startOf(i))
   while(r.rest)r.tick()
-  r.score=(i+1)*500
+  r.score=startOf(i+1)
   if(i===9)r.section=4
   r.tick()
   assert.equal(r.reason,'Stage mastered')
@@ -114,5 +114,29 @@ test('one tap per swing clears the canyon across the entire green window',()=>{
   }
   assert.equal(r.reason,'Stage mastered')
   assert.equal(taps,r.lastHook+(r.swing?0:1))
+ }
+})
+
+test('all frenzy changes and the lap boundary provide clear approaches',()=>{
+ const r=new Run()
+ r.stage=8
+ for(const [index,m] of [2,4,5,7,3,0].entries()){
+  r.score=r.target
+  r.transition()
+  assert.equal(r.mode,m)
+  assert.equal(r.score,6750+250*index)
+  const initial=r.score
+  for(let i=0;i<168;i++){
+   r.input(0);r.input(2);r.tick()
+   assert.equal(r.score,initial)
+   assert.equal(r.reason,'')
+  }
+  assert.equal(r.rest,0)
+  assert.ok(Math.abs(r.x-r.launch)<.0001)
+  if(m===7)assert.ok(r.swing)
+  else if(m===0)assert.ok(r.ground.end-r.x>r.speed*1.3)
+  else assert.ok(r.parts.find(p=>p.hazard||p.flight).hx-r.x>r.speed*1.3)
+  for(let i=0;i<90;i++)r.tick()
+  assert.equal(r.reason,'')
  }
 })

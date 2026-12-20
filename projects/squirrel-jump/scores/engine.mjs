@@ -2,12 +2,16 @@
 const {min,max,sin,abs,floor}=Math
 const dt=1/120
 export const smooth=u=>{u=min(1,max(0,u));return u*u*(3-2*u)}
-export const pace=points=>5.1+3.5*Math.log1p(points/650)+points*.00033
-// Integral of the slow-in, cruise, launch speed profile. Keep the track
-// continuous across the three seconds, without awarding automatic points.
+export const STAGE=750,SECTION=250,LAP=9*STAGE+5*SECTION
+export const startOf=stage=>floor(stage/10)*LAP+(stage%10)*STAGE
+export const pace=points=>{
+ const distance=points*5000/LAP
+ return 5.1+3.5*Math.log1p(distance/650)+distance*.00033
+}
+const handoff=168
+// Continuous forward movement, easing to 62% speed and back.
 function travel(t){
- const a=min(t,.4),b=max(0,t-2.4)
- return .19*t+.81*(a-a*a/.8+b*b/1.2)
+ return .81*t+.19*Math.sin(2*Math.PI*t)/(2*Math.PI)
 }
 // Vines move on the same clock as the player, including during replays.
 const radius=5.65,amplitude=.84,spacing=12,sweep=.68
@@ -24,16 +28,16 @@ export class Run{
   this.practice=practice
   this.section=0
   this.stage=max(0,practice)
-  this.score=this.scoreAtStart=this.stage*500
-  if(practice>=0)this.rest=360
+  this.score=this.scoreAtStart=startOf(this.stage)
+  if(practice>=0)this.rest=handoff
   this.duration=this.rest/120;this.previous=-1
   this.course()
  }
  get level(){return this.stage%10}
  get mode(){return this.level===9?[2,4,5,7,3][this.section]:this.level}
  get special(){return this.mode>=4&&this.mode<=7}
- get span(){return this.level===9?100:500}
- get target(){return (this.stage+1)*500-(this.level===9?(4-this.section)*100:0)}
+ get span(){return this.level===9?SECTION:STAGE}
+ get target(){return startOf(this.stage)+this.span*(1+this.section)}
  get swing(){return this.mode===7&&this.anchor!=null}
  get beat(){return this.vineTick/this.period}
  get releaseOpen(){return this.swing&&!this.rest&&this.beat>=.30&&this.beat<=sweep}
@@ -43,7 +47,7 @@ export class Run{
   return {x:p.hx+radius*sin(angle),y:radius*(1-Math.cos(angle)),angle}
  }
  get ducking(){return !!this.ground&&(this.duckHeld||this.duckTime>0)}
- get pressure(){return 1-Math.exp(-this.score/3100)}
+ get pressure(){return 1-Math.exp(-this.score/4960)}
  clear(){this.duckHeld=this.hold=false;this.duckTime=this.buffer=0}
  input(code){
   if(this.rest||this.reason)return
@@ -75,7 +79,7 @@ export class Run{
  course(){
   this.clear()
   this.anchor=null;this.lastHook=-1;this.vineTick=0
-  this.period=max(112,Math.round(204*pace(3500)/pace(this.score)))
+  this.period=max(112,Math.round(204*pace(startOf(7))/pace(this.score)))
   this.side=this.lane=this.mode===6?0:-1
   this.vy=this.age=this.coyote=this.land=this.flap=0
   this.parts.sort((a,b)=>a.id-b.id)
@@ -91,7 +95,7 @@ export class Run{
    const m=this.mode,river=m===6,vine=m===7
    const jump=m===4&&i%6===3||river&&i%4===2
    const interval=jump||i&&prev?.jump?1.12:river?1.02-.24*q:m===5?.91-.31*q:.84-.32*q
-   p.hx=vine?this.launch+offset+spacing*i:i?prev.hx+v*(interval+.055*sin(i*2.2)):this.launch+v*1.36
+   p.hx=vine?this.launch+offset+spacing*i:i?prev.hx+v*(interval+.055*sin(i*2.2)):this.launch+v*1.55
    p.start=p.hx-.55;p.end=p.hx+.55;p.jump=jump;p.ramp=m===4&&i%12===9
    p.safe=river?[1,0,-1,-1,0,1,1,0,-1,0][i%10]:[1,-1,1,1,-1,1,-1,-1,1,-1,-1,1][i%12]
    p.y=0;p.nx=p.hx;p.ny=vine?.83:jump?2.15:.78
@@ -100,7 +104,7 @@ export class Run{
   }
   if(flight){
    const pitch=1.05-.29*q+.064*sin(i*2.33)
-   p.hx=i?prev.hx+v*pitch:this.launch+v*1.32
+   p.hx=i?prev.hx+v*pitch:this.launch+v*1.48
    p.start=p.hx-.53;p.end=p.hx+.53
    p.y=1.65+(1.55+.47*q)*sin(i*1.54+this.stage*.97)
    p.room=1.48-.68*q
@@ -108,7 +112,7 @@ export class Run{
   }else{
    const danger=i>0&&(this.mode===8||rush||i%3===2||i%9===7||(this.stage>=4&&i%9===1))
    const gap=rush?0:i===1?v*.405:v*(.485+.115*(.5+.5*sin(i*3.78+this.stage))+.097*q)
-   const width=i===0?v*(this.stage?1.13:1.46):rush?v*(1.18+.104*sin(i*2.23)-.29*q-.072*((this.score%500)/500)):v*(danger?2.22-.45*q:.985+.11*sin(i*2.1)-.182*q)
+   const width=i===0?v*(this.stage?1.42:1.46):rush?v*(1.18+.104*sin(i*2.23)-.29*q-.072*((this.score%this.span)/this.span)):v*(danger?2.22-.45*q:.985+.11*sin(i*2.1)-.182*q)
    p.start=i?prev.end+gap:this.startX-1.4
    p.end=i?p.start+width:this.launch+width
    p.y=!i||rush?0:.34*sin(i*1.61)
@@ -121,23 +125,23 @@ export class Run{
   }
   this.emit('place',p)
  }
- get launch(){return this.startX+pace(this.scoreAtStart)*travel(3)*this.duration/3}
+ get launch(){return this.startX+pace(this.scoreAtStart)*travel(1)*this.duration}
  transition(){
   this.startX=this.x;this.startY=this.y;this.scoreAtStart=this.score
   this.previous=this.mode
   if(this.level===9&&this.section<4){
-   this.section++;this.rest=120
+   this.section++;this.rest=handoff
   }else{
    if(this.practice>=0){this.reason='Stage mastered';return}
-   this.section=0;this.stage++;this.rest=360
+   this.section=0;this.stage++;this.rest=handoff
   }
-  this.duration=this.rest/120;this.course();this.emit('stage')
+  this.emit('depart');this.duration=this.rest/120;this.course();this.emit('stage')
  }
  glide(){
   this.rest--
   const elapsed=this.duration-this.rest*dt,t=elapsed*3/this.duration
   const old=this.x
-  this.x=this.startX+pace(this.score)*travel(t)*this.duration/3
+  this.x=this.startX+pace(this.score)*travel(t/3)*this.duration
   this.speed=(this.x-old)/dt
   this.phase+=(this.x-old)*3.65
   const from=this.startY
