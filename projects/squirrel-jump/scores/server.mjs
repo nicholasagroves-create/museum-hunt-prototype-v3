@@ -1,3 +1,4 @@
+import {replayCircuit as replay3} from './legacy3.mjs'
 import {replayCircuit} from './engine.mjs'
 import http from 'node:http'
 import {createHash} from 'node:crypto'
@@ -43,7 +44,7 @@ const server=http.createServer(async(req,res)=>{
  res.setHeader('Access-Control-Max-Age','3600')
  const send=(code,data)=>{res.writeHead(code);res.end(JSON.stringify(data))}
  try{
-  if(req.url==='/health')return send(200,{ready:await db.ping()==='PONG'})
+  if(req.url==='/health')return send(200,{rules:4,ready:await db.ping()==='PONG'})
   if(req.url!=='/daily'||req.headers.origin!==origin)return send(403,{})
   if(req.method==='OPTIONS')return send(204,{})
   if(req.method!=='POST'||req.headers['content-type']!=='application/json')return send(400,{})
@@ -63,7 +64,7 @@ const server=http.createServer(async(req,res)=>{
    if(date!==day)return send(409,{error:'The board reset at midnight Eastern. Play a new run.'})
    const name=typeof body.name==='string'?body.name.normalize('NFKC').trim().replace(/ +/g,' '):''
    if(!/^[\p{L}\p{N}][\p{L}\p{N} ._-]{0,15}$/u.test(name))return send(400,{error:'Use 1–16 letters, numbers, spaces, dots, _ or -.'})
-   if(!Number.isInteger(points)||points<1||(body.run.rules===3?replayCircuit:replay)(ticks,events)!==points)return send(422,{error:'Could not verify the run. Reload and try another run.'})
+   if(!Number.isInteger(points)||points<1||(body.run.rules===4?replayCircuit:body.run.rules===3?replay3:replay)(ticks,events)!==points)return send(422,{error:'Could not verify the run. Reload and try another run.'})
    const alias=name.toLowerCase()
    const code=await db.eval(upsert,2,key,key+':names',id,alias,points,JSON.stringify({name,alias,score:points,time:Date.now()}))
    if(code===-1)return send(409,{error:'That nickname is taken today. Try another.'})
