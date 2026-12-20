@@ -1,4 +1,4 @@
-# Squirrel Jump 2.5.0
+# Squirrel Jump 2.5.1
 
 An original WebGL 2 woodland runner for Curiosity Works Sandbox. Requires Node 20+ to build.
 
@@ -44,4 +44,3 @@ The public board shows the top 100 and the caller's own rank. Posting is optiona
 
 The browser and server share scores/engine.mjs. Keep the legacy verifiers through rules 5 for earlier clients. Deploy the verifier before the static client when changing rules. Events encode the 120 Hz tick times eight plus the input code (jump 0, release jump 1, duck 2, release duck 3, pause 4, steer 5–7). In Leaf Racers, 0 switches lanes and 2 jumps. In Tree Climber, 0 changes walls. In Spider Canyon, 0 launches on the forward swing. Accepted runs must finish on the declared tick. The service discards inputs after replay. Payload limits allow up to 12,000 events and 60 minutes of simulated play.
 
-For testing, open with `?practice=all` and choose Practice. This enables every stage for that page without writing earned progress or changing the ranked game.

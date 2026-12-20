@@ -1,6 +1,5 @@
 import {today,finish,warm} from './leaderboard.js'
 import {adventure} from './adventure.js'
-const testPractice=new URLSearchParams(location.search).get('practice')==='all'
 let practice=-1,unlocked=0
 try{unlocked=Math.min(9,Number(localStorage.getItem('sj-unlocked'))||0)}catch{}
 let ticks=0,events=[],fraction=0
@@ -550,7 +549,7 @@ function overlay(mode){
  $('result').hidden=false
  const dead=mode==='over'
  const label=document.createElement('small')
- label.textContent=(practice>=0?'PRACTICE · ':'STAGE '+(stage+1)+' · ')+names[run.level].toUpperCase()+' · v2.5.0'
+ label.textContent=(practice>=0?'PRACTICE · ':'STAGE '+(stage+1)+' · ')+names[run.level].toUpperCase()+' · v2.5.1'
  $('result').innerHTML=(dead?practice>=0?reason==='Stage mastered'?'Stage cleared!':'Practice complete':record?'New daily best!':'Run complete':'Paused')+'<strong>'+(practice>=0?min(startOf(practice+1)-startOf(practice),score-startOf(practice)):score)+' pts</strong>'
  $('result').prepend(label)
  $('help').textContent=(reason?reason+' · ':'')+Math.floor(x)+' m  ·  '+acorns+' acorn'+(acorns===1?'':'s')
@@ -578,11 +577,10 @@ function choose(i){
 }
 $('ranked').onclick=()=>choose(-1)
 $('practice').onclick=()=>{
- if(testPractice)$('practiceHint').textContent='Testing · All ten stages unlocked'
  const list=$('levels');list.replaceChildren()
  for(const [i,name] of names.entries()){
   const btn=document.createElement('button')
-  btn.disabled=!testPractice&&i>unlocked
+  btn.disabled=i>unlocked
   btn.textContent=(i+1)+'  ·  '+name
   const tag=document.createElement('span')
   tag.textContent=btn.disabled?startOf(i)+' pts':'Play  ›'

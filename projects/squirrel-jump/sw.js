@@ -1,5 +1,5 @@
-const cache='squirrel-jump-2-v2.5.0'
-const bundle='play.js?v=2.5.0'
+const cache='squirrel-jump-2-v2.5.1'
+const bundle='play.js?v=2.5.1'
 const files=['./','index.html',bundle,'manifest.webmanifest','icon192.png','icon512.png']
 self.oninstall=e=>e.waitUntil((async()=>{
  const store=await caches.open(cache)
