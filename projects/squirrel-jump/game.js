@@ -549,7 +549,7 @@ function overlay(mode){
  $('result').hidden=false
  const dead=mode==='over'
  const label=document.createElement('small')
- label.textContent=(practice>=0?'PRACTICE · ':'STAGE '+(stage+1)+' · ')+names[run.level].toUpperCase()+' · v2.5.2'
+ label.textContent=(practice>=0?'PRACTICE · ':'STAGE '+(stage+1)+' · ')+names[run.level].toUpperCase()+' · v2.5.3'
  $('result').innerHTML=(dead?practice>=0?reason==='Stage mastered'?'Stage cleared!':'Practice complete':record?'New daily best!':'Run complete':'Paused')+'<strong>'+(practice>=0?min(startOf(practice+1)-startOf(practice),score-startOf(practice)):score)+' pts</strong>'
  $('result').prepend(label)
  $('help').textContent=(reason?reason+' · ':'')+Math.floor(x)+' m  ·  '+acorns+' acorn'+(acorns===1?'':'s')
@@ -624,8 +624,21 @@ for(const [id,delta] of [['riverLeft',-1],['riverRight',1],['riverJump',0]]){
   else logInput(0)
  }
 }
+// Gameplay uses pointer events. Cancel Safari's text selection and long-press
+// defaults only on play surfaces, leaving native form and menu gestures intact.
+for(const surface of [renderer.domElement,$('duck'),$('leafPad'),$('riverPad')]){
+ surface.addEventListener('touchstart',e=>{
+  if(e.cancelable)e.preventDefault()
+ },{passive:false})
+}
+for(const type of ['selectstart','contextmenu','dragstart']){
+ document.addEventListener(type,e=>{
+  if(!e.target.closest?.('input,textarea,[contenteditable=true]'))e.preventDefault()
+ },true)
+}
 window.addEventListener('pointerdown',e=>{
  if(!e.isPrimary||!$('board').hidden||!$('practiceMenu').hidden||e.target.closest('button,form,#board,#practiceMenu,#leafPad,#riverPad'))return
+ if(e.cancelable)e.preventDefault()
  if(state==='run'&&(mode()===4||mode()===6))return
  press()
 })

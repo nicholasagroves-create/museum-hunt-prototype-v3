@@ -1,4 +1,4 @@
-# Squirrel Jump 2.5.2
+# Squirrel Jump 2.5.3
 
 An original WebGL 2 woodland runner for Curiosity Works Sandbox. Requires Node 20+ to build.
 

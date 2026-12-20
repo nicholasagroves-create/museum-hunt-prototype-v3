@@ -1,8 +1,10 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>Squirrel Jump</title>
 <meta name="theme-color" content="#123c39"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon192.png">
 <style>
-*{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:#143f37;color:#fff8df;font: bold 16px system-ui;text-align:center;overflow:hidden}
+canvas,main,main *:not(input){-webkit-user-drag:none}
+canvas::selection,main *:not(input)::selection{background:transparent}
 canvas,main,section{position:fixed;inset:0;width:100%;height:100%}
 main{background:radial-gradient(ellipse,transparent 52%,#03222350);pointer-events:none}
 section{background:linear-gradient(#0d3b3d66,transparent 36% 62%,#092f30cd);display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:calc(7vh + env(safe-area-inset-top)) 0 calc(5vh + env(safe-area-inset-bottom))}
@@ -38,7 +40,7 @@ body.end section{background:#08262e99}
 #leaders{font-size:14px;padding:8px 18px;color:#ffdf89}
 #enter{pointer-events:auto;background:#0c3435ef;border:1px solid #fff4;border-radius:20px;padding:13px;width:min(92vw,376px)}
 #enter div{display:flex;gap:7px}
-input{min-width:0;flex:1;border:0;border-radius:11px;background:#fff7df;color:#163336;font:bold 16px system-ui;user-select:text;touch-action:auto;padding:12px}
+input{min-width:0;flex:1;border:0;border-radius:11px;background:#fff7df;color:#163336;font:bold 16px system-ui;-webkit-user-select:text;user-select:text;-webkit-touch-callout:default;touch-action:auto;padding:12px}
 #post{background:#ffd264;color:#442612;border-radius:11px;font-size:14px;padding:10px}
 #feedback{font-size:12px;display:block;margin-top:9px}
 #board{position:fixed;inset:0;background:#041d22b8;display:grid;place-items:center;pointer-events:auto;padding:14px}
@@ -90,7 +92,7 @@ body.end footer{gap:2vh}
 #rest small,#rest strong,#rest span:not(:empty){background:#082f36dc;border-radius:20px;padding:3px 13px;max-width:97vw}
 #rest strong{font-size:clamp(19px,6.4vw,32px)}
 </style></head><body><main>
-<section id="screen"><header id="logo"><small>CURIOSITY WORKS · v2.5.2</small><h1>SQUIRREL<span>JUMP</span></h1></header>
+<section id="screen"><header id="logo"><small>CURIOSITY WORKS · v2.5.3</small><h1>SQUIRREL<span>JUMP</span></h1></header>
 <div id="result" hidden></div>
 <form id="enter" hidden><div><input id="nickname" required maxlength="16" aria-label="Public nickname" autocomplete="off" placeholder="Nickname" enterkeyhint="send"><button id="post">Post score</button></div><span id="feedback" aria-live="polite"></span></form>
 <footer><div id="best"></div><button id="play">Tap to Play</button><div id="help">Tap to jump · Hold to leap · Duck under owls</div><button id="ranked" hidden>Start ranked run</button><div class="links"><button id="practice">Practice</button><button id="leaders">★ Daily leaderboard</button></div></footer></section>
@@ -113,4 +115,4 @@ body.end footer{gap:2vh}
 <div><button id="refresh">Refresh</button><button id="closeBoard">Back to game</button></div></article></div>
 <div id="practiceMenu" hidden role="dialog" aria-label="Practice"><article>
 <h2>Practice</h2><p>Reach a stage in a ranked run to unlock it here.<br>Practice scores stay off the leaderboard.</p>
-<div id="levels"></div><button id="back">Back</button></article></div></main><script src="play.js?v=2.5.2"></script></body></html>
+<div id="levels"></div><button id="back">Back</button></article></div></main><script src="play.js?v=2.5.3"></script></body></html>
