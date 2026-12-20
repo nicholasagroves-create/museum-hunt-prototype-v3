@@ -22,11 +22,27 @@ nav{position:absolute;top:calc(env(safe-area-inset-top) + 14px);right:14px;displ
 #result strong{display:block;font-size:1.6em;color:#ffd15b}
 body.end section{background:#08262e99}
 @media(orientation:landscape){section{flex-direction:row;justify-content:space-around}#play{width:35vw}#result{margin:0}}
+
+#hud b{font-size:14px;padding:10px 12px}
+#track{position:fixed;top:calc(67px + env(safe-area-inset-top));left:14px;right:14px;display:flex;align-items:center;gap:10px;font-size:11px;font-weight:900;letter-spacing:.08em;text-shadow:0 1px 4px #001b16}
+#track div{flex:1;height:8px;border-radius:10px;background:#112f33b8;overflow:hidden;border:1px solid #fff6}
+#fill{display:block;height:100%;background:#ffdb54;transform-origin:left}
+#duck{position:absolute;right:6vw;bottom:calc(4vh + env(safe-area-inset-bottom));background:#123841e8;border:2px solid #a4f7ec;width:clamp(99px,31vw,170px);height:clamp(62px,9vh,88px);box-shadow:0 5px #09242b;border-radius:25px;color:#c4fff2;letter-spacing:.05em}
+#duck.down{color:#123841;background:#83f1db;transform:translateY(4px)}
+#rest{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:14px;background:linear-gradient(#08252b44,#092431c9,#08252b33);text-shadow:0 2px 5px #01232a}
+#rest small{margin:0;color:#ffdb66}#rest strong{font-size:clamp(26px,8vw,48px);letter-spacing:-.04em}#rest span{font-size:14px}#count{font-size:34px;color:#ffdb66}
+#cue{top:72%;font-size:14px}
+#cue span{background:#142429e6;border:1px solid #ffde79;color:#ffde79}
+#cue.air span{color:#a4fff4;border-color:#a4fff4}
+#help{font-size:13px}
 </style></head><body><main>
 <section id="screen"><header id="logo"><small>CURIOSITY WORKS</small><h1>SQUIRREL<span>JUMP</span></h1></header>
 <div id="result" hidden></div>
-<footer><div id="best"></div><button id="play">Tap to Play</button><div id="help">Tap to jump · Hold to leap farther</div></footer></section>
+<footer><div id="best"></div><button id="play">Tap to Play</button><div id="help">Tap to jump · Hold to leap · Duck under owls</div></footer></section>
 <div id="hud" hidden><b id="meters"></b><b id="nuts"></b></div>
 <div id="cue" hidden><span>Tap now to jump</span></div>
+<div id="track" hidden><span id="stage"></span><div><i id="fill"></i></div><span id="goal"></span></div>
+<button id="duck" hidden>⌄ DUCK</button>
+<div id="rest" hidden><small id="complete"></small><strong id="next"></strong><span id="tip"></span><div id="count"></div></div>
 <nav><button id="sound" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M2 9h5l6-5v16l-6-5H2z"/><path id="wave" d="M16 7q5 5 0 10M19 4q8 8 0 16" stroke="currentColor" stroke-width="2" fill="none"/></svg></button><button id="pause" aria-label="Pause" hidden><svg viewBox="0 0 24 24"><path d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg></button></nav>
 </main><script src="play.js"></script></body></html>
