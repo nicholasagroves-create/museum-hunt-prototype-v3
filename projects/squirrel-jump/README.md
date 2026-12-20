@@ -1,4 +1,4 @@
-# Squirrel Jump 2.4.2
+# Squirrel Jump 2.4.3
 
 An original WebGL 2 woodland runner for Curiosity Works Sandbox. Requires Node 20+ to build.
 
@@ -17,8 +17,8 @@ Every 500 points the action slows for three seconds, then accelerates again. The
 5. Leaf Racers and its Forest Frenzy segment use the left Up and Down buttons to select lanes. Slide between them or tap either one. Tap Jump on the right to clear logs. Mushrooms launch automatically. Keyboard uses Up, Down and Space.
 6. Tree Climber scrolls vertically. Tap or use Space to swap trunks before branches and spiders.
 7. River Rapids uses three channels. Drag into the left, middle or right third to steer the rolling log. Tap to jump the crossbars. Keyboard uses Left, Right and Space.
-8. Spider Canyon uses hold to grab the next vine and release on the upswing to launch.
-9. Midnight Escape adds an owl pursuit, heartbeat, and an enemy on every landing branch.
+8. Spider Canyon swings automatically. Tap once when the ring turns green to arc onto the next vine. The squirrel grabs it automatically.
+9. Midnight Escape uses moonlight and a heartbeat. Fireflies illuminate takeoff and landing just before a gap.
 10. Forest Frenzy switches between Timber Rush, Leaf Racers, Tree Climber, Spider Canyon and Sky Ride every 100 points. Each switch has a one-second cue. At 5,000 points Branch Run returns with cumulative speed.
 
 ## Practice
@@ -42,6 +42,6 @@ Build the static site separately from the Node service in scores/. Set REDIS_URL
 
 The public board shows the top 100 and the caller's own rank. Posting is optional. A browser-generated random key identifies a player, with a daily digest in the score store. Names are public and unique for the Eastern day. Ties favor earlier submissions. Old keys expire 28 hours after the last write. The free store has no disk persistence. Changing browsers or clearing storage creates another player. Input verification checks physics, not human identity.
 
-The browser and server share scores/engine.mjs. Retain scores/replay.mjs and scores/legacy3.mjs for 2.2 and 2.3 runs. Deploy the verifier before the static client when changing rules. Events encode the 120 Hz tick times eight plus the input code (jump 0, release jump 1, duck 2, release duck 3, pause 4, steer 5–7). In Leaf Racers, 0 switches lanes and 2 jumps. In Tree Climber, 0 changes walls. In Spider Canyon, 0 grabs and 1 releases. Accepted runs must finish on the declared tick. The service discards inputs after replay. Payload limits allow up to 12,000 events and 60 minutes of simulated play.
+The browser and server share scores/engine.mjs. Keep the legacy verifiers through rules 4 for earlier clients. Deploy the verifier before the static client when changing rules. Events encode the 120 Hz tick times eight plus the input code (jump 0, release jump 1, duck 2, release duck 3, pause 4, steer 5–7). In Leaf Racers, 0 switches lanes and 2 jumps. In Tree Climber, 0 changes walls. In Spider Canyon, 0 launches on the forward swing. Accepted runs must finish on the declared tick. The service discards inputs after replay. Payload limits allow up to 12,000 events and 60 minutes of simulated play.
 
 For testing, open with `?practice=all` and choose Practice. This enables every stage for that page without writing earned progress or changing the ranked game.

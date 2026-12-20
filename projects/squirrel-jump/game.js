@@ -228,15 +228,16 @@ function platform(i,start,len,y){
 }
 const mirror=new T.PerspectiveCamera(),rt=new T.WebGLRenderTarget(256,384)
 const water=new T.Mesh(new T.PlaneGeometry(110,85),new T.ShaderMaterial({
- uniforms:{ref:{value:rt.texture},time:{value:0},tint:{value:new T.Color(0x138b90)}},
+ uniforms:{darkness:{value:0},ref:{value:rt.texture},time:{value:0},tint:{value:new T.Color(0x138b90)}},
  vertexShader:`varying vec4 clip;varying vec3 w;
  void main(){w=(modelMatrix*vec4(position,1.)).xyz;clip=projectionMatrix*viewMatrix*vec4(w,1.);gl_Position=clip;}`,
- fragmentShader:`varying vec4 clip;varying vec3 w;uniform sampler2D ref;uniform float time;uniform vec3 tint;
+ fragmentShader:`varying vec4 clip;varying vec3 w;uniform sampler2D ref;uniform float time;uniform float darkness;uniform vec3 tint;
  void main(){
  vec2 uv=clip.xy/clip.w*.5+.5;
  float a=sin(w.z*18.+time*2.+sin(w.x*3.))+sin(w.z*33.-time*1.7+w.x)*.65+sin(w.x*7.+w.z*6.+time)*.32;
  vec3 r=texture2D(ref,vec2(uv.x,1.-uv.y)+a*vec2(.005,.018)).rgb;
  gl_FragColor=vec4(mix(tint,r,w.y > -1.0 ? 0.19 : 0.45)+a*.016+smoothstep(1.72,1.94,a)*.7,1.);
+ gl_FragColor.rgb=mix(gl_FragColor.rgb,gl_FragColor.rgb*vec3(.023,.05,.14),darkness);
  #include <colorspace_fragment>
  }`
 }))
@@ -469,7 +470,7 @@ function fly(t){
  squirrel.position.y=y+ride*.025
 }
 const names=['Branch Run','Squirrel Vision','Timber Rush','Sky Ride','Leaf Racers','Tree Climber','River Rapids','Spider Canyon','Midnight Escape','Forest Frenzy']
-const tips=['Hold to leap · Duck under owls','Hold at the amber edge','Jump orange · Duck under teal','Tap to flap · Glide through the gaps','↑ ↓ Pick a lane · Jump over logs','Tap to switch trunks','Drag to steer · Tap to jump','Hold to catch · Release just past the vine','Duck the owls · Jump the beetles']
+const tips=['Hold to leap · Duck under owls','Hold at the amber edge','Jump orange · Duck under teal','Tap to flap · Glide through the gaps','↑ ↓ Pick a lane · Jump over logs','Tap to switch trunks','Drag to steer · Tap to jump','Tap on green · Auto-catch','Watch the fireflies · Hold to leap']
 const drawAdventure=adventure({scene,group,mesh,stone,ball,pole,bake,leaf,twig,cone,fern,leaves,prefabs,squirrel,water,camera,farBank})
 function announce(){
  const m=mode()
@@ -511,6 +512,7 @@ function effect(event,p){
    break
   case 'go':controls();tone(784,1200);burst(10,0xffc541);break
   case 'flap':tone(440,810,.118);burst(4,0xb2ffff);break
+  case 'catch':tone(570,740,.12);burst(6,0xffc541);break
   case 'switch':tone(410,610,.085);break
   case 'jump':tone(315,840,.21);burst(6,0xabc939);break
   case 'nut':tone(940,1210);tone(1360,1580,.14,.08);burst(14,0xffc541);break
@@ -536,12 +538,12 @@ reset()
 function overlay(mode){
  if(mode==='paused')logInput(4)
  gesture=null;state=mode;run.clear();controls()
- finish(mode==='over'&&practice<0?{rules:4,ticks,events,points:score,date:today()}:null)
+ finish(mode==='over'&&practice<0?{rules:5,ticks,events,points:score,date:today()}:null)
  document.body.className='end';$('screen').hidden=false;$('hud').hidden=$('pause').hidden=$('cue').hidden=$('logo').hidden=true
  $('result').hidden=false
  const dead=mode==='over'
  const label=document.createElement('small')
- label.textContent=(practice>=0?'PRACTICE · ':'STAGE '+(stage+1)+' · ')+names[run.level].toUpperCase()+' · v2.4.2'
+ label.textContent=(practice>=0?'PRACTICE · ':'STAGE '+(stage+1)+' · ')+names[run.level].toUpperCase()+' · v2.4.3'
  $('result').innerHTML=(dead?practice>=0?reason==='Stage mastered'?'Stage cleared!':'Practice complete':record?'New daily best!':'Run complete':'Paused')+'<strong>'+(practice>=0?min(500,score-practice*500):score)+' pts</strong>'
  $('result').prepend(label)
  $('help').textContent=(reason?reason+' · ':'')+Math.floor(x)+' m  ·  '+acorns+' acorn'+(acorns===1?'':'s')
@@ -684,7 +686,7 @@ function hud(){
    else if(run.lane!==next.safe)hint=next.safe===-1?'↑ Up':'↓ Down'
   }else if(age<1.1)hint=tips[4]
  }else if(run.special){
-  if(mode()===7)hint=run.swing?(x>run.anchor.hx+speed*.105?'Release!':'Swing…'):'Hold to grab'
+  if(mode()===7)hint=run.swing?(run.releaseOpen?'TAP NOW':run.beat<.3?'Wait for green':'Tap!'):''
   else if(time<.62)hint=next.jump?'↑ Tap to jump':mode()===5?(run.lane!==next.safe?'Switch!':''):['← Left','Center','Right →'][next.safe+1]
   else if(age<1.1)hint=tips[mode()]
  }
@@ -692,8 +694,36 @@ function hud(){
  else if(ground&&time<.51-.18*run.pressure&&!crouching())hint=next.air?'↓  Duck':'↑  Jump'
  else if(ground&&mode()!==2&&!ground.spring&&(ground.end-x)/speed<(view>.9?.374:.29))hint=ground.i===0?'Tap now to jump':view>.9?'↑  Hold to leap':''
  $('cue').hidden=!hint
- $('cue').className=hint.includes('Duck')?'air':''
+ $('cue').className=run.releaseOpen?'launch':hint.includes('Duck')?'air':''
  $('cue').firstElementChild.textContent=hint
+}
+// The fireflies illuminate the actual takeoff and landing positions.
+const lanterns=Array.from({length:2},()=>{
+ const light=new T.PointLight(0xffde68,0,4.8)
+ const motes=Array.from({length:8},()=>{
+  const dot=new T.Sprite(new T.SpriteMaterial({map:glow,color:0xfff697,depthWrite:false,transparent:true,blending:T.AdditiveBlending}))
+  light.add(dot);return dot
+ })
+ scene.add(light);light.visible=false
+ return {light,motes}
+})
+function nightLights(t){
+ const edge=platforms.find(p=>p.end>=x-speed*.78)
+ const landing=edge&&platforms.find(p=>p.i===edge.i+1)
+ const lead=edge?(edge.end-x)/speed:Infinity
+ const warning=.49-.11*run.pressure
+ const flash=rest?0:smooth((warning-lead)/.057)*smooth((lead+.77)/.21)
+ for(const [i,{light,motes}] of lanterns.entries()){
+  const p=i?landing:edge
+  light.intensity=p?flash*(i?12:19):0
+  light.visible=light.intensity>0
+  if(!light.visible)continue
+  light.position.set(i?p.start+.24:p.end-.22,p.y+1.15,.41)
+  motes.forEach((o,j)=>{
+   o.position.set(.58*cos(j*3+t*3),-.72+.32*sin(j*2+t*5),.72*sin(j*3+t))
+   o.scale.setScalar((.43+.16*cos(t*7+j))*flash)
+  })
+ }
 }
 function animate(t,dt){
  const flight=mode()===3
@@ -708,8 +738,9 @@ function animate(t,dt){
  sun.intensity=2.5-1.03*dusk
  water.material.uniforms.tint.value.setHex(0x087885).lerp(new T.Color(0x123869),dusk)
  if(mode()===8){
-  scene.background.setHex(0x162147);scene.fog.color.setHex(0x233558)
-  ambient.color.setHex(0x8496eb);sun.color.setHex(0x778dff);sun.intensity=.77
+  scene.background.setHex(0x030719);scene.fog.color.setHex(0x080e28)
+  ambient.color.setHex(0x1c2751);sun.color.setHex(0x5065be);sun.intensity=.28
+  water.material.uniforms.tint.value.setHex(0x02061b)
  }
  const title=state==='title',running=state==='run',hop=!ground
  duckPose+=((crouching()?1:0)-duckPose)*(1-exp(-dt*31))
@@ -757,7 +788,7 @@ function animate(t,dt){
     else p.enemy.rotation.z=.07*sin(t*15)
    }
   }
-  p.g.children[1].material.emissiveIntensity=1+.46*sin(t*6)
+  p.g.children[1].material.emissiveIntensity=mode()===8?0:1+.46*sin(t*6)
  if(p.n){p.n.rotation.y=t*2;p.n.rotation.z=.25*sin(t*3);p.n.position.y=p.ny+sin(t*3+p.i)*.091}
  }
  const v=pace(score),swoop=rest?sin(pi*seconds/3):0
@@ -786,11 +817,14 @@ function animate(t,dt){
  streaks.visible=(mode()===2&&!rest)||(stage>0&&rest<.29&&age<.44)
  if(streaks.visible)streaks.children.forEach((o,i)=>o.position.x=x+wrap(3.77*i-x*1.63,21)-7)
 
+ glint.visible=mode()!==8;pollen.material.opacity=mode()===8?.38:1
  glint.position.set(x-3+sin(.12*x)*4,4.2,-6);glint.material.opacity=.48-dusk*.33
  sun.position.set(x+6,14,5);sun.target.position.x=x
  particles(t,dt)
  drawAdventure(run,t)
- water.position.x=x;water.material.uniforms.time.value=t
+ if(mode()===8)nightLights(t)
+ else for(const l of lanterns)l.light.visible=false
+ water.material.uniforms.darkness.value=mode()===8?1:0;water.position.x=x;water.material.uniforms.time.value=t
  if(running){
  if(total%120===0&&today()!==day){readBest();record=false}
  hud()

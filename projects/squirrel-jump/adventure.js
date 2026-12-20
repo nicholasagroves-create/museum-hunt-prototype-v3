@@ -72,10 +72,14 @@ export function adventure({scene,group,mesh,stone,ball,pole,bake,leaf,twig,cone,
   }
  }
  bake(banks)
+ const goldRing=new T.MeshBasicMaterial({color:0xffc147})
+ const litVine=new T.MeshBasicMaterial({color:0x65ff9f})
+ const normalVine=new T.MeshBasicMaterial({color:0xbcd439})
+ const readyRing=new T.MeshBasicMaterial({color:0x45ff8c})
  const slots=Array.from({length:10},()=>{
   const g=group(root)
   const objs=[stump,rock,rock,spider,branch,vine,bar,ramp].map(o=>{const a=o.clone();g.add(a);return a})
-  const rope=mesh(g,twig,0x9fce30,0,0,0,.06,1,.06)
+  const rope=mesh(g,twig,0x9fce30,0,0,0,.094,1,.094)
   const ring=mesh(g,new T.TorusGeometry(.35,.068,6,20),0xffca28,0,0,0)
   return {g,objs,rope,ring}
  })
@@ -101,7 +105,12 @@ export function adventure({scene,group,mesh,stone,ball,pole,bake,leaf,twig,cone,
    owl.position.set(x-3.8+chase*2.65,3.2+.24*sin(t*6)-chase*1.58,.23)
    owl.rotation.y=PI;owl.scale.setScalar(1.58)
    for(let i=1;i<=2;i++)owl.children[i].rotation.x=(i===1?1:-1)*sin(t*17)*.84
-   fire.position.set(x+1,2,1.5)
+   fire.position.set(x+.32,y+1.55,1.65)
+   fire.intensity=10;fire.distance=4.3
+   if(r.ground){
+    const lead=(r.ground.end-x)/r.speed
+    r.ground.g.children[1].visible=lead<.49-.11*r.pressure
+   }
   }
   if(surf||river){
    const z=side*(river?1.95:1.28)
@@ -141,8 +150,9 @@ export function adventure({scene,group,mesh,stone,ball,pole,bake,leaf,twig,cone,
    scene.fog.near=camera.position.z;scene.fog.far=scene.fog.near+31
   }
   if(m===7){
-   squirrel.rotation.z=r.swing?(x-r.anchor.hx)*.11:0
-   camera.position.set(x+4.5,3.1,Math.max(14,17/camera.aspect));camera.lookAt(x+4.5,2.45,0)
+   squirrel.rotation.z=r.swing&&!r.rest?r.vineTip(r.anchor).angle*.42:0
+   const aim=r.rest?x+5:r.launch+12*(r.lastHook+r.beat)+5
+   camera.position.set(aim,3.1,Math.max(14,18/camera.aspect));camera.lookAt(aim,2.45,0)
   }
   for(const p of parts){
    const {g,objs,rope,ring}=slots[p.id],d=p.hx-x
@@ -154,11 +164,16 @@ export function adventure({scene,group,mesh,stone,ball,pole,bake,leaf,twig,cone,
    if(m===7){
     const held=r.anchor===p
     objs[5].visible=true;objs[5].position.y=6.8
-    const dx=held?-d:.31*sin(t*2+p.i),dy=held?y+1.15:1.45+.12*cos(t*2+p.i)
-    ring.position.set(dx,dy,0)
+    const tip=r.vineTip(p)
+    const dx=tip.x-p.hx,dy=tip.y+1.15
+    const ready=held&&r.releaseOpen
+    rope.material=ready?litVine:normalVine
+    ring.material=ready?readyRing:goldRing
+    ring.scale.setScalar(ready?1.82:1.05)
+    ring.position.set(dx,dy,.45)
     rope.position.set(dx*.5,(dy+6.8)*.5,0)
     v.set(-dx,6.8-dy,0);rope.scale.y=v.length();rope.quaternion.setFromUnitVectors(vertical,v.normalize())
-    if(p.i<=r.lastHook&&!held)rope.visible=ring.visible=false
+    if(p.i<r.lastHook-1)rope.visible=ring.visible=false
    }else if(climb){
     g.position.set(x-2.04*p.safe,d,1.9)
     objs[p.i%2?3:4].visible=true
