@@ -35,14 +35,42 @@ body.end section{background:#08262e99}
 #cue span{background:#142429e6;border:1px solid #ffde79;color:#ffde79}
 #cue.air span{color:#a4fff4;border-color:#a4fff4}
 #help{font-size:13px}
+#leaders{font-size:14px;padding:8px 18px;color:#ffdf89}
+#enter{pointer-events:auto;background:#0c3435ef;border:1px solid #fff4;border-radius:20px;padding:13px;width:min(92vw,376px)}
+#enter div{display:flex;gap:7px}
+input{min-width:0;flex:1;border:0;border-radius:11px;background:#fff7df;color:#163336;font:bold 16px system-ui;user-select:text;touch-action:auto;padding:12px}
+#post{background:#ffd264;color:#442612;border-radius:11px;font-size:14px;padding:10px}
+#feedback{font-size:12px;display:block;margin-top:9px}
+#board{position:fixed;inset:0;background:#041d22b8;display:grid;place-items:center;pointer-events:auto;padding:14px}
+article{width:min(100%,410px);max-height:88dvh;background:linear-gradient(165deg,#19524b,#0b292f);border:1px solid #c3fcdd55;border-radius:26px;padding:22px 15px;box-shadow:0 10px 36px #02191eb0;display:flex;flex-direction:column}
+article h2{letter-spacing:-.04em;font-size:28px;margin:0;color:#ffda72}
+article p{font-size:13px;margin:7px 0 14px}
+#standings{overflow:auto;touch-action:pan-y;list-style:none;margin:0 0 14px;padding:0;min-height:46px;scrollbar-width:thin}
+#standings *{touch-action:pan-y}
+li{display:grid;grid-template-columns:48px 1fr auto;align-items:center;text-align:left;padding:13px 9px;border-bottom:1px solid #fff2;font-size:14px;color:#c2e4db}
+li span{color:#fff;overflow-wrap:anywhere}
+li strong{font-size:17px;color:#ffdd83}
+li.mine{background:#68dfca33;border-radius:10px}
+#summary{color:#9ef1dc;font-size:14px;margin-bottom:12px}
+#closeBoard{background:#ffd264;color:#442612;margin-left:8px}
+body.end section{justify-content:center;gap:3vh;padding:8vh 0 2vh}
+body.end #result{margin-top:0;font-size:clamp(22px,4.2vh,38px)}
+body.end footer{gap:2vh}
+@media(max-height:650px){body.end #result small,body.end #help,body.end #best{display:none}}
+@media(orientation:landscape){body.end section{flex-wrap:wrap;gap:1vh}#enter{width:35vw}}
 </style></head><body><main>
-<section id="screen"><header id="logo"><small>CURIOSITY WORKS · v2.1.1</small><h1>SQUIRREL<span>JUMP</span></h1></header>
+<section id="screen"><header id="logo"><small>CURIOSITY WORKS · v2.2.0</small><h1>SQUIRREL<span>JUMP</span></h1></header>
 <div id="result" hidden></div>
-<footer><div id="best"></div><button id="play">Tap to Play</button><div id="help">Tap to jump · Hold to leap · Duck under owls</div></footer></section>
+<form id="enter" hidden><div><input id="nickname" required maxlength="16" aria-label="Public nickname" autocomplete="off" placeholder="Nickname" enterkeyhint="send"><button id="post">Post score</button></div><span id="feedback" aria-live="polite"></span></form>
+<footer><div id="best"></div><button id="play">Tap to Play</button><div id="help">Tap to jump · Hold to leap · Duck under owls</div><button id="leaders">★ Daily leaderboard</button></footer></section>
 <div id="hud" hidden><b id="meters"></b><b id="nuts"></b></div>
 <div id="cue" hidden><span>Tap now to jump</span></div>
 <div id="track" hidden><span id="stage"></span><div><i id="fill"></i></div><span id="goal"></span></div>
 <button id="duck" hidden>⌄ DUCK</button>
 <div id="rest" hidden><small id="complete"></small><strong id="next"></strong><span id="tip"></span><div id="count"></div></div>
 <nav><button id="sound" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M2 9h5l6-5v16l-6-5H2z"/><path id="wave" d="M16 7q5 5 0 10M19 4q8 8 0 16" stroke="currentColor" stroke-width="2" fill="none"/></svg></button><button id="pause" aria-label="Pause" hidden><svg viewBox="0 0 24 24"><path d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg></button></nav>
-</main><script src="play.js?v=2.1.1"></script></body></html>
+<div id="board" hidden role="dialog" aria-modal="true" aria-label="Daily leaderboard"><article>
+<h2>Daily leaderboard</h2><p>Best run per browser · Resets at midnight ET</p>
+<div id="summary" aria-live="polite"></div><ol id="standings"></ol>
+<div><button id="refresh">Refresh</button><button id="closeBoard">Back to game</button></div></article></div>
+</main><script src="play.js?v=2.2.0"></script></body></html>

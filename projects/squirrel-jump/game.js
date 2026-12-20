@@ -1,3 +1,8 @@
+import {today,finish,warm} from './leaderboard.js'
+let ticks=0,events=[],fraction=0
+function logInput(code){if(state==='run'&&events.length<=12000)events.push(ticks*8+code)}
+function releaseJump(){if(hold){logInput(1);hold=false}}
+function releaseDuck(){if(duckHeld){logInput(3);duckHeld=false}}
 import * as T from 'three'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 const $=s=>document.getElementById(s), V=T.Vector3, pi=Math.PI,{sin,cos,abs,exp,min,max}=Math
@@ -280,7 +285,7 @@ function tone(f,h,d=.12,delay=0){
  a.connect(gain).connect(audio.destination);a.start(t);a.stop(t+d)
 }
 let state='title',x=0,y=0,vy=0,hold=false,coyote=0,buffer=0,ground,score=0,acorns=0,speed=4,age=0,land=0,phase=0,day,record,high=0,camY=0
-const today=()=>new Date().toLocaleDateString('sv-SE')
+
 function readBest(){
  day=today();try{high=+(localStorage.getItem('sj2-'+day)||0)}catch{high=0}
 }
@@ -371,7 +376,7 @@ const velocity=()=>pace()*(1+.42*min(1,max(0,score-stage*500)/500))
 const crouching=()=>!!ground&&(duckHeld||duckTime>0)
 function duck(){
  if(state!=='run'||rest)return
- hold=false;buffer=0;duckHeld=true;duckTime=.72
+ logInput(2);hold=false;buffer=0;duckHeld=true;duckTime=.72
 }
 function clearKeys(){duckTime=0;duckHeld=hold=false;buffer=0}
 function controls(){
@@ -430,6 +435,7 @@ function course(){
  for(let o of sparks)o.life=0
 }
 function reset(){
+ ticks=fraction=0;events=[]
  score=acorns=stage=rest=distDone=view=0;record=false;reason=''
  readBest();course()
 }
@@ -440,12 +446,14 @@ for(const tile of tiles){
 }
 reset()
 function overlay(mode){
+ if(mode==='paused')logInput(4)
  state=mode;clearKeys();controls()
+ finish(mode==='over'?{ticks,events,points:score,date:today()}:null)
  document.body.className='end';$('screen').hidden=false;$('hud').hidden=$('pause').hidden=$('cue').hidden=$('logo').hidden=true
  $('result').hidden=false
  const dead=mode==='over'
  const label=document.createElement('small')
- label.textContent='STAGE '+(stage+1)+' · '+names[stage%3].toUpperCase()+' · v2.1.1'
+ label.textContent='STAGE '+(stage+1)+' · '+names[stage%3].toUpperCase()+' · v2.2.0'
  $('result').innerHTML=(dead?record?'New daily best!':'Run complete':'Paused')+'<strong>'+score+' pts</strong>'
  $('result').prepend(label)
  $('help').textContent=(reason?reason+' · ':'')+Math.floor(distDone+x)+' m  ·  '+acorns+' acorn'+(acorns===1?'':'s')
@@ -457,24 +465,26 @@ function start(){
  if(!document.fullscreenElement)document.documentElement.requestFullscreen?.({navigationUI:'hide'})?.catch(()=>{})
  if(!audio&&window.AudioContext)audio=new AudioContext()
  audio?.resume().catch(()=>{})
- if(state!=='paused')reset()
+ if(state!=='paused'){reset();warm()}
+ finish(null)
  state='run';document.body.className='';$('screen').hidden=true;$('pause').hidden=$('hud').hidden=false
  controls();tone(330,660);tone(660,880,.15,.09)
 }
 function press(){
  if(state!=='run'){start();return}
- if(!rest){hold=true;buffer=.125}
+ if(!rest){logInput(0);hold=true;buffer=.125}
 }
-window.addEventListener('pointerdown',e=>{if(e.isPrimary&&!e.target.closest('button'))press()})
-for(let event of ['pointerup','pointercancel'])window.addEventListener(event,e=>{if(e.isPrimary)hold=false})
+window.addEventListener('pointerdown',e=>{if(e.isPrimary&&$('board').hidden&&!e.target.closest('button,form,#board'))press()})
+for(let event of ['pointerup','pointercancel'])window.addEventListener(event,e=>{if(e.isPrimary)releaseJump()})
 window.onkeydown=e=>{
+ if(!$('board').hidden||e.target.tagName==='INPUT')return
  if(['ArrowDown','KeyS'].includes(e.code)){e.preventDefault();if(!e.repeat)duck()}
  if(e.code==='Space'){e.preventDefault();if(!e.repeat)press()}
  if(e.code==='KeyP'&&!e.repeat){if(state==='run')overlay('paused');else if(state==='paused')start()}
 }
-window.onkeyup=e=>{if(e.code==='Space')hold=false;if(['ArrowDown','KeyS'].includes(e.code))duckHeld=false}
+window.onkeyup=e=>{if(e.code==='Space')releaseJump();if(['ArrowDown','KeyS'].includes(e.code))releaseDuck()}
 $('duck').onpointerdown=e=>{e.preventDefault();$('duck').setPointerCapture(e.pointerId);duck()}
-$('duck').onlostpointercapture=()=>{duckHeld=false}
+$('duck').onlostpointercapture=releaseDuck
 $('play').onclick=start
 $('pause').onclick=()=>overlay('paused')
 $('sound').onclick=()=>{muted=!muted;$('wave').style.opacity=muted?0:1;tone(620,840)}
@@ -641,7 +651,10 @@ function frame(now){
  let raw=(now-last)/1000,dt=min(.08,raw);last=now
  if(state==='paused')return
  t+=dt
- for(let d=dt;d>0&&state==='run';d-=1/120)step(min(d,1/120))
+ if(state==='run'){
+  fraction+=dt*120
+  while(fraction>=1&&state==='run'){fraction--;ticks++;step(1/120)}
+ }
  animate(t,dt)
  if(total++%[6,3,2][quality]===0){
  mirror.copy(camera);mirror.position.y=-8.8-camera.position.y
