@@ -1,11 +1,8 @@
-import {replayCircuit as replay5} from './legacy5.mjs'
-import {replayCircuit as replay4} from './legacy4.mjs'
-import {replayCircuit as replay3} from './legacy3.mjs'
 import {replayCircuit} from './engine.mjs'
 import http from 'node:http'
 import {createHash} from 'node:crypto'
 import Redis from 'ioredis'
-import {replay} from './replay.mjs'
+const rules=7
 const origin=process.env.GAME_ORIGIN||'https://curiosity-squirrel-jump.onrender.com'
 const db=new Redis(process.env.REDIS_URL,{connectTimeout:3500,maxRetriesPerRequest:1,commandTimeout:5000})
 db.on('error',e=>console.warn('Score store unavailable',e.code))
@@ -46,7 +43,7 @@ const server=http.createServer(async(req,res)=>{
  res.setHeader('Access-Control-Max-Age','3600')
  const send=(code,data)=>{res.writeHead(code);res.end(JSON.stringify(data))}
  try{
-  if(req.url==='/health')return send(200,{rules:6,ready:await db.ping()==='PONG'})
+  if(req.url==='/health')return send(200,{rules,ready:await db.ping()==='PONG'})
   if(req.url!=='/daily'||req.headers.origin!==origin)return send(403,{})
   if(req.method==='OPTIONS')return send(204,{})
   if(req.method!=='POST'||req.headers['content-type']!=='application/json')return send(400,{})
@@ -59,14 +56,15 @@ const server=http.createServer(async(req,res)=>{
   }
   const body=JSON.parse(raw),day=eastern.format(new Date())
   if(!body||typeof body.token!=='string'||!/^([a-f0-9]{2}){32}$/.test(body.token))return send(400,{})
-  const id=digest(day+body.token),key='sj:daily:'+day
+  const id=digest(day+body.token),key='sj:daily:'+rules+':'+day
   let changed
   if(body.run){
+   if(body.run.rules!==rules)return send(409,{error:'The leaderboard has reset. Reload Squirrel Jump and start a new run.'})
    const {points,ticks,events,date}=body.run
    if(date!==day)return send(409,{error:'The board reset at midnight Eastern. Play a new run.'})
    const name=typeof body.name==='string'?body.name.normalize('NFKC').trim().replace(/ +/g,' '):''
    if(!/^[\p{L}\p{N}][\p{L}\p{N} ._-]{0,15}$/u.test(name))return send(400,{error:'Use 1–16 letters, numbers, spaces, dots, _ or -.'})
-   if(!Number.isInteger(points)||points<1||(body.run.rules===6?replayCircuit:body.run.rules===5?replay5:body.run.rules===4?replay4:body.run.rules===3?replay3:replay)(ticks,events)!==points)return send(422,{error:'Could not verify the run. Reload and try another run.'})
+   if(!Number.isInteger(points)||points<1||replayCircuit(ticks,events)!==points)return send(422,{error:'Could not verify the run. Reload and try another run.'})
    const alias=name.toLowerCase()
    const code=await db.eval(upsert,2,key,key+':names',id,alias,points,JSON.stringify({name,alias,score:points,time:Date.now()}))
    if(code===-1)return send(409,{error:'That nickname is taken today. Try another.'})

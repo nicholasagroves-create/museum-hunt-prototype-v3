@@ -297,7 +297,7 @@ function tone(f,h,d=.12,delay=0){
 let state='title',x=0,y=0,vy=0,ground,score=0,acorns=0,speed=4,age=0,land=0,phase=0,day,record,high=0,camY=0
 
 function readBest(){
- day=today();try{high=+(localStorage.getItem('sj2-'+day)||0)}catch{high=0}
+ day=today();try{high=+(localStorage.getItem('sj2-r7-'+day)||0)}catch{high=0}
 }
 function showBest(){$('best').textContent='★  Today’s best  ·  '+high}
 readBest();showBest()
@@ -544,12 +544,12 @@ reset()
 function overlay(mode){
  if(mode==='paused')logInput(4)
  state=mode;run.clear();controls()
- finish(mode==='over'&&practice<0?{rules:6,ticks,events,points:score,date:today()}:null)
+ finish(mode==='over'&&practice<0?{rules:7,ticks,events,points:score,date:today()}:null)
  document.body.className='end';$('screen').hidden=false;$('hud').hidden=$('pause').hidden=$('cue').hidden=$('logo').hidden=true
  $('result').hidden=false
  const dead=mode==='over'
  const label=document.createElement('small')
- label.textContent=(practice>=0?'PRACTICE · ':'STAGE '+(stage+1)+' · ')+names[run.level].toUpperCase()+' · v2.5.1'
+ label.textContent=(practice>=0?'PRACTICE · ':'STAGE '+(stage+1)+' · ')+names[run.level].toUpperCase()+' · v2.5.2'
  $('result').innerHTML=(dead?practice>=0?reason==='Stage mastered'?'Stage cleared!':'Practice complete':record?'New daily best!':'Run complete':'Paused')+'<strong>'+(practice>=0?min(startOf(practice+1)-startOf(practice),score-startOf(practice)):score)+' pts</strong>'
  $('result').prepend(label)
  $('help').textContent=(reason?reason+' · ':'')+Math.floor(x)+' m  ·  '+acorns+' acorn'+(acorns===1?'':'s')
@@ -662,7 +662,7 @@ function step(){
  for(const tile of tiles)if(tile.position.x<x-31)tile.position.x+=72
  if(practice<0&&score>high){
   high=score;record=true
-  try{localStorage.setItem('sj2-'+day,high)}catch{}
+  try{localStorage.setItem('sj2-r7-'+day,high)}catch{}
  }
  if(reason==='Stage mastered'){burst(24,0xffc541);tone(530,1200,.36);overlay('over')}
  else if(reason){burst(20,y< -2?0xb2ffff:0xff5221);tone(255,46,.31);overlay('over')}
