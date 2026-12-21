@@ -1,4 +1,4 @@
-# Squirrel Jump 2.5.4
+# Squirrel Jump 2.5.5
 
 An original WebGL 2 woodland runner for Curiosity Works Sandbox. Requires Node 20+ to build.
 
@@ -22,6 +22,8 @@ The first nine stages last 750 points each. Each handoff keeps moving for 1.4 se
 10. Forest Frenzy switches between Timber Rush, Leaf Racers, Tree Climber, Spider Canyon and Sky Ride every 250 points starting at 6,750. At 8,000 points Branch Run returns with cumulative speed.
 
 ## Practice
+
+Open `/?practice=all` to test any stage for this page only. This public shortcut leaves earned unlocks and ranked scoring unchanged.
 
 Reach a stage in a ranked game to unlock it in this browser. Branch Run starts unlocked. Practice starts at the selected stage's first-lap speed, with a moving introduction. Finish or retry that stage without changing unlocks, personal bests or public scores. Choose Start ranked run to return to competition. Clearing site storage clears unlocks.
 
