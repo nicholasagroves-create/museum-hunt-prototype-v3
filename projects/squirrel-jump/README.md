@@ -1,4 +1,4 @@
-# Squirrel Jump 2.5.3
+# Squirrel Jump 2.5.4
 
 An original WebGL 2 woodland runner for Curiosity Works Sandbox. Requires Node 20+ to build.
 
@@ -43,4 +43,3 @@ Build the static site separately from the Node service in scores/. Set REDIS_URL
 The public board shows the top 100 and the caller's own rank. Posting is optional. A browser-generated random key identifies a player, with a daily digest in the score store. Names are public and unique for the Eastern day. Ties favor earlier submissions. Old keys expire 28 hours after the last write. The free store has no disk persistence. Changing browsers or clearing storage creates another player. Input verification checks physics, not human identity.
 
 The browser and server share scores/engine.mjs. Only rules 7 submissions enter the release leaderboard. Older builds must reload and start a new run. The daily board, nickname reservations and local best are scoped to this release. Deploy the verifier before the static client when changing rules. Events encode the 120 Hz tick times eight plus the input code (jump 0, release jump 1, duck 2, release duck 3, pause 4, steer 5–7). In Leaf Racers, 0 switches lanes and 2 jumps. In Tree Climber, 0 changes walls. In Spider Canyon, 0 launches on the forward swing. Accepted runs must finish on the declared tick. The service discards inputs after replay. Payload limits allow up to 12,000 events and 60 minutes of simulated play.
-

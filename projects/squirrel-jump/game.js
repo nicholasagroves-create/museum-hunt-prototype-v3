@@ -1,3 +1,4 @@
+import {appearance,dress} from './avatar.js'
 import {today,finish,warm} from './leaderboard.js'
 import {adventure} from './adventure.js'
 let practice=-1,unlocked=0
@@ -61,7 +62,7 @@ function bake(p){
  const obj=new T.Mesh(mergeGeometries(parts),matte);obj.castShadow=obj.receiveShadow=true;p.add(obj);return obj
 }
 const squirrel=group(scene),body=group(squirrel),head=group(body,.3,.94),brush=group(body,-.28,.47)
-const fur=0xc75017,ginger=0xed772b,cream=0xffe1ac,dark=0x582821,black=0x23151b
+const outfit=appearance(location.hash),{fur,ginger,cream,dark}=outfit,black=0x23151b
 ball(body,fur,-.08,.56,0,.42,.48,.33).rotation.z=-.42
 ball(body,cream,.09,.53,0,.31,.39,.316)
 ball(head,ginger,.04,.1,0,.47,.434,.44)
@@ -93,11 +94,7 @@ for(const side of [-1,1]){
  ball(arm,dark,.125,-.268,0,.102,.085,.08)
  arms.push(arm)
 }
-const scarf=0x008287
-ball(body,scarf,.14,.828,0,.384,.136,.392).rotation.z=-.29
-const ribbon=group(body,-.18,.81,.18)
-ball(ribbon,scarf,-.294,0,0,.366,.05,.114)
-ball(ribbon,0x00ad9c,-.199,-.093,.046,.26,.046,.09).rotation.z=.36
+const ribbon=dress({head,body,group,ball,pole,mesh,leaf,bake},outfit)
 // Curved, tapering plume with a pale tip and layered tufts.
 let spline=new T.CatmullRomCurve3([[0,0,0],[-.49,.16,0],[-.74,.69,0],[-.9,1.11,0],[-1.27,1.26,0],[-1.57,1.04,0]].map(a=>new V(...a)))
 function plume(){
@@ -549,7 +546,7 @@ function overlay(mode){
  $('result').hidden=false
  const dead=mode==='over'
  const label=document.createElement('small')
- label.textContent=(practice>=0?'PRACTICE · ':'STAGE '+(stage+1)+' · ')+names[run.level].toUpperCase()+' · v2.5.3'
+ label.textContent=(practice>=0?'PRACTICE · ':'STAGE '+(stage+1)+' · ')+names[run.level].toUpperCase()+' · v2.5.4'
  $('result').innerHTML=(dead?practice>=0?reason==='Stage mastered'?'Stage cleared!':'Practice complete':record?'New daily best!':'Run complete':'Paused')+'<strong>'+(practice>=0?min(startOf(practice+1)-startOf(practice),score-startOf(practice)):score)+' pts</strong>'
  $('result').prepend(label)
  $('help').textContent=(reason?reason+' · ':'')+Math.floor(x)+' m  ·  '+acorns+' acorn'+(acorns===1?'':'s')
@@ -812,10 +809,10 @@ function animate(t,dt){
  }
  const v=pace(score),swoop=rest?sin(pi*seconds/3):0
  const width=10.95+min(11,(v-5)*.92)+sky*1.2
- const aspect=camera.aspect,dist=title?max(3.82,2.56/aspect):max(10.3,width*(1-.31*swoop)/aspect)
+ const aspect=camera.aspect,dist=title?max(outfit.neck>=0&&aspect>1?4.95:3.82,2.56/aspect):max(10.3,width*(1-.31*swoop)/aspect)
  camY+=((ground?ground.y:min(y*.18,.55))-camY)*(1-exp(-dt*4))
  scene.fog.near=dist*.99;scene.fog.far=dist+24
- const aim=title?-.18:x+width*(.239-.187*swoop), level=title?.93:T.MathUtils.lerp(camY+dist*.11,2.4,sky)
+ const aim=title?(outfit.neck>=0&&aspect>1?.42:-.18):x+width*(.239-.187*swoop), level=title?.93:T.MathUtils.lerp(camY+dist*.11,2.4,sky)
  const tilt=title?.123:.29-.18*sky-.1*swoop,pan=title?.2+.075*sin(t*.47):.13+.018*sin(x*.14)+.41*swoop
  camera.position.set(aim+dist*sin(pan),level+dist*tilt,cos(pan)*dist)
   const u=min(1,max(0,(seconds-.15)/2.55)),ease=u*u*(3-2*u)
