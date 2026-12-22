@@ -35,6 +35,7 @@ body.end section{background:#08262e99}
 #rest small{margin:0;color:#ffdb66}#rest strong{font-size:clamp(26px,8vw,48px);letter-spacing:-.04em}#rest span{font-size:14px}
 #cue{top:72%;font-size:14px}
 #cue span{background:#142429e6;border:1px solid #ffde79;color:#ffde79}
+#cue.climbing{top:50%}
 #cue.air span{color:#a4fff4;border-color:#a4fff4}
 #help{font-size:13px}
 #leaders{font-size:14px;padding:8px 18px;color:#ffdf89}
@@ -87,12 +88,12 @@ body.end footer{gap:2vh}
 #riverPad button:not(#riverJump):active{background:#8af4d9;color:#123841}
 #riverPad span{display:block;font-size:29px;padding-bottom:5px}
 #riverJump{margin-left:auto}
-#riverPad:not([hidden]) ~ #cue{top:62%}
+#riverPad:not([hidden]) ~ #cue{top:73%}
 #rest{background:none;padding-top:calc(8vh + env(safe-area-inset-top));text-shadow:0 2px 6px #02161c}
 #rest small,#rest strong,#rest span:not(:empty){background:#082f36dc;border-radius:20px;padding:3px 13px;max-width:97vw}
 #rest strong{font-size:clamp(19px,6.4vw,32px)}
 </style></head><body><main>
-<section id="screen"><header id="logo"><small>CURIOSITY WORKS · v2.5.5</small><h1>SQUIRREL<span>JUMP</span></h1></header>
+<section id="screen"><header id="logo"><small>CURIOSITY WORKS · v2.5.6</small><h1>SQUIRREL<span>JUMP</span></h1></header>
 <div id="result" hidden></div>
 <form id="enter" hidden><div><input id="nickname" required maxlength="16" aria-label="Public nickname" autocomplete="off" placeholder="Nickname" enterkeyhint="send"><button id="post">Post score</button></div><span id="feedback" aria-live="polite"></span></form>
 <footer><div id="best"></div><button id="play">Tap to Play</button><div id="help">Tap to jump · Hold to leap · Duck under owls</div><button id="ranked" hidden>Start ranked run</button><div class="links"><button id="practice">Practice</button><button id="leaders">★ Daily leaderboard</button></div></footer></section>
@@ -115,4 +116,4 @@ body.end footer{gap:2vh}
 <div><button id="refresh">Refresh</button><button id="closeBoard">Back to game</button></div></article></div>
 <div id="practiceMenu" hidden role="dialog" aria-label="Practice"><article>
 <h2>Practice</h2><p>Reach a stage in a ranked run to unlock it here.<br>Practice scores stay off the leaderboard.</p>
-<div id="levels"></div><button id="back">Back</button></article></div></main><script src="play.js?v=2.5.5"></script></body></html>
+<div id="levels"></div><button id="back">Back</button></article></div></main><script src="play.js?v=2.5.6"></script></body></html>

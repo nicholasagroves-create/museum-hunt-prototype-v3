@@ -546,7 +546,7 @@ function overlay(mode){
  $('result').hidden=false
  const dead=mode==='over'
  const label=document.createElement('small')
- label.textContent=(practice>=0?'PRACTICE · ':'STAGE '+(stage+1)+' · ')+names[run.level].toUpperCase()+' · v2.5.5'
+ label.textContent=(practice>=0?'PRACTICE · ':'STAGE '+(stage+1)+' · ')+names[run.level].toUpperCase()+' · v2.5.6'
  $('result').innerHTML=(dead?practice>=0?reason==='Stage mastered'?'Stage cleared!':'Practice complete':record?'New daily best!':'Run complete':'Paused')+'<strong>'+(practice>=0?min(startOf(practice+1)-startOf(practice),score-startOf(practice)):score)+' pts</strong>'
  $('result').prepend(label)
  $('help').textContent=(reason?reason+' · ':'')+Math.floor(x)+' m  ·  '+acorns+' acorn'+(acorns===1?'':'s')
@@ -711,7 +711,7 @@ function hud(){
  else if(ground&&time<.51-.18*run.pressure&&!crouching())hint=next.air?'↓  Duck':'↑  Jump'
  else if(ground&&mode()!==2&&!ground.spring&&(ground.end-x)/speed<(view>.9?.374:.29))hint=ground.i===0?'Tap now to jump':view>.9?'↑  Hold to leap':''
  $('cue').hidden=!hint
- $('cue').className=hint.includes('Duck')?'air':''
+ $('cue').className=mode()===5?'climbing':hint.includes('Duck')?'air':''
  $('cue').firstElementChild.textContent=hint
 }
 // The fireflies illuminate the actual takeoff and landing positions.
@@ -764,8 +764,9 @@ function animate(t,dt){
  squirrel.scale.y=1-duckPose*.43
  let cycle=running?sin(phase):0,bounce=hop?0:abs(cycle)*.089
  squirrel.position.set(x,y+bounce,0)
- squirrel.rotation.z=0
- squirrel.rotation.y=title?-.91+.11*sin(t*.9):-.09
+ // A quaternion handoff can leave a half turn on X after a trunk exit.
+ // Build the entire target pose before applying this frame's transition.
+ squirrel.rotation.set(0,title?-.91+.11*sin(t*.9):-.09,0)
  body.rotation.z=title?.03*sin(2*t):hop?vy*.038:-.24-duckPose*.43
  body.position.y=title?.023*sin(t*2.9):-.08*max(0,land/.155)-.035*duckPose
  brush.rotation.z=title?sin(t*2)*.085:hop?.52:.19+cycle*.135+duckPose*.55

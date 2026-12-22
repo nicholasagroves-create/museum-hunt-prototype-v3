@@ -25,8 +25,8 @@ export function adventure({scene,group,mesh,stone,ball,pole,bake,leaf,twig,cone,
   for(let j=-3;j<=3;j++)pole(walls,j%2?0x925035:0x6b3023,[s*(4.15+.48*j),-20,1.51-.09*j*j],[s*(4.15+.48*j),24,1.51-.09*j*j],.32)
   for(let j=-6;j<12;j++){
    mesh(trail,leaf,j%2?0xffbe34:0xef6421,j*3,-.2,2.85*s,2,.48,.64)
-   fern(walls,3.15*s,j*2,1.86,.77)
-   stone(walls,j%2?0x6c9827:0x389044,3.05*s,j*2-.26,1.7,.64,.33,.47)
+   fern(walls,3.42*s,j*2,1.77,.77)
+   stone(walls,j%2?0x6c9827:0x389044,3.36*s,j*2-.26,1.7,.64,.33,.47)
   }
  }
  for(let j=-10;j<=16;j++)mesh(trail,box,cream,j*2,.004,0,1,.04,.058)
@@ -123,7 +123,7 @@ export function adventure({scene,group,mesh,stone,ball,pole,bake,leaf,twig,cone,
    trail.position.x=Math.floor(x/6)*6+6
    raft.position.set(x,-.17+.041*sin(t*9),z);raft.rotation.z=-x*1.9
    wake.position.set(x,-.25,z);wake.scale.z=1+.08*sin(t*13)
-   if(river)squirrel.position.y+=.29
+   squirrel.position.y+=river?.32:.17
    if(river){
     banks.position.x=Math.floor(x/6)*6
     scene.fog.color.setHex(0x80cfcb);scene.background.copy(scene.fog.color)
@@ -147,8 +147,8 @@ export function adventure({scene,group,mesh,stone,ball,pole,bake,leaf,twig,cone,
   }
   if(climb){
    walls.position.set(x,-(x%4),0)
-   squirrel.position.set(x+2.08*side,.13*sin(r.phase),1.94+1.35*(1-abs(side)))
-   squirrel.rotation.set(0,side<0?0:PI,PI/2)
+   squirrel.position.set(x+2.42*side,.13*sin(r.phase),1.94+1.35*(1-abs(side)))
+   squirrel.rotation.set(0,(1-side)*PI/2,PI/2)
    camera.position.set(x,4,Math.max(15,8.6/camera.aspect));camera.lookAt(x,4,0)
    scene.fog.near=camera.position.z;scene.fog.far=scene.fog.near+31
   }
