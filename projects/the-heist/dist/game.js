@@ -30,11 +30,13 @@ soundIcon()
 $('#brand').innerHTML=gem+' CURIOSITY WORKS'
 const btn=(id,label,cls='primary')=>'<button id="'+id+'" class="'+cls+'">'+label+'</button>'
 const micro=t=>'<div class="micro">'+t+'</div>'
-const title=(t,p)=>'<div>'+micro('Lock 0'+(stage+1)+' / 05')+'<h2>'+t+'</h2></div><p>'+p+'</p>'
+const title=(t,p)=>'<div>'+micro('Lock '+pad(stage+1)+' / '+pad(plan.order.length)+(plan.locks?.[stage]?'  ·  Level '+plan.locks[stage].l:''))+'<h2>'+t+'</h2></div><p>'+p+'</p>'
 const pad=n=>String(n).padStart(2,'0'),format=n=>pad(Math.floor(n/60))+':'+pad(n%60)
+let visibility=new AbortController()
 let plan,stage,deadline,run,locked=true,epoch=0,msg,endAt
 function later(fn,ms){let e=epoch;setTimeout(()=>{if(epoch===e)fn()},ms)}
 function view(html){
+ if(epoch){visibility.abort();visibility=new AbortController()}
  epoch++;clearTimeout(msg);statusEl.className=''
  screenEl.innerHTML=html;screenEl.className='';void screenEl.offsetWidth;screenEl.className='enter'
 }
@@ -42,14 +44,31 @@ function notice(t,bad=false,ms=1100){
  clearTimeout(msg);statusEl.innerText=t;statusEl.className='on'+(bad?' bad':'')
  msg=setTimeout(()=>statusEl.className='',ms)
 }
-function mistake(t){run.mistakes++;fx(106,.36,.2);notice(t,true)}
+let mode='Onyx',deck=standard,hint,streak=0
+function mistake(t){
+ run.mistakes++;fx(106,.36,.2)
+ if(plan.version===1)return notice(t,true)
+ charge(5);streak++
+ if(streak===3){
+  streak=0;screenEl.inert=true
+  const until=Date.now()+10000
+  function countdown(){
+   const left=Math.ceil((until-Date.now())/1000)
+   if(left<=0){screenEl.inert=false;statusEl.className='';return}
+   notice('Lockdown · '+left+'s',true,1200);later(countdown,250)
+  }
+  countdown()
+ }else notice(t+' · −5s',true)
+}
+function charge(s){run.penalty+=s;deadline-=s*1000}
 function start(){
  $('#brand').innerHTML=gem+' THE HEIST'
  try{audio??=new AudioContext();audio.resume()}catch{}
  try{document.documentElement.requestFullscreen?.().catch(()=>{})}catch{}
  fx(92,.6,.3)
- plan=design(crypto.getRandomValues(new Uint32Array(1))[0])
- stage=0;run={seed:plan.seed,version:1,started:Date.now(),mistakes:0,splits:[]}
+ const seed=crypto.getRandomValues(new Uint32Array(1))[0]
+ plan=mode==='Training'?design(seed):mission(seed,deck,boards)
+ stage=0;run={seed:plan.seed,mode,deck:plan.deck,version:plan.version,hints:0,skips:0,penalty:0,started:Date.now(),mistakes:0,splits:[]}
  deadline=run.started+plan.seconds*1000;show();tick()
 }
 function tick(){
@@ -61,8 +80,9 @@ function tick(){
 }
 setInterval(tick,100)
 function show(){
- locked=false
- $('#track').innerHTML=list(5,i=>'<i class="'+(i<stage?'past':i===stage?'now':'')+'"></i>')
+ locked=false;hint=null;streak=0;screenEl.inert=false
+ $('#track').innerHTML=list(plan.order.length,i=>'<i class="'+(i<stage?'past':i===stage?'now':'')+'"></i>')
+ if(plan.locks?.[stage])return renderLock(plan.locks[stage])
  ;({dial,grid,echo,rings,vault:finale})[plan.order[stage]]()
 }
 function pass(){
@@ -71,31 +91,43 @@ function pass(){
  locked=true;run.splits.push(Date.now()-run.started)
  fx(165,.35,.33);later(()=>fx(940,.33,.02),140)
  all('#track i')[stage].className='past'
- if(stage===4){
+ if(stage===plan.order.length-1){
   endAt=Date.now();deadline=0
   $('.face').classList.add('open')
-  $('section p').textContent='All five locks released.'
+  $('section p').textContent='All locks released.'
   $('section>.micro').textContent='Black diamond secured'
   for(let i=0;i<8;i++)later(()=>fx(95+20*i,.16,.45),350+i*65)
   later(()=>fx(72,1.6,.32),425);later(()=>fx(350,1.5,.04),1410)
   later(()=>finish(true),3000);return
  }
- notice('Lock 0'+(stage+1)+' released',false,850)
+ notice('Lock '+pad(stage+1)+(run.skipped===stage?' bypassed':' released'),false,850)
  later(()=>{stage++;show()},900)
 }
 function finish(won){
- locked=true;deadline=0
- let elapsed=won?endAt-run.started:plan.seconds*1000
- let loot=won?Math.max(10000,100000+Math.floor((300000-elapsed)/1000)*500-run.mistakes*2500):0
- Object.assign(run,{won,elapsed,loot})
+ locked=true;deadline=0;screenEl.inert=false
+ let elapsed=won?endAt-run.started:Math.min(Date.now()-run.started,300000)
+ let scoreTime=elapsed+1000*run.penalty
+ let perfect=won&&plan.version===2&&!run.mistakes&&!run.hints&&!run.skips
+ let loot=won?Math.max(10000,100000+Math.floor((300000-scoreTime)/1000)*500-run.mistakes*2500-run.skips*40000+(perfect?25000:0)):0
+ Object.assign(run,{won,elapsed,scoreTime,loot})
  let best
- try{let history=JSON.parse(localStorage.heistRuns||'[]');history.unshift(run);best=Math.min(...history.filter(x=>x.won).map(x=>x.elapsed));localStorage.heistRuns=JSON.stringify(history.slice(0,100))}catch{}
- if(!won)fx(65,1,.35)
- view(micro(won?'Black diamond secured':'Alarm triggered')+'<h2>'+(won?'Vault open':'Time expired')+'</h2><div class="face"><div class="rim '+(won?'treasure':'')+'">'+(won?gem:'<div class="core">'+micro(stage+' / 5 released')+'</div>')+'</div></div><div class="stats">'+['Time','Errors','Loot'].map((s,i)=>'<div class="sub">'+s+'<strong>'+[format(Math.floor(elapsed/1000)),run.mistakes,'$'+loot.toLocaleString('en-US')][i]+'</strong></div>').join('')+'</div>'+micro(best&&isFinite(best)?'Best time · '+format(Math.floor(best/1000)):'Operation Black Diamond')+btn('again','New vault  ↻'))
- $('#again').onclick=start
+ try{
+  let history=JSON.parse(localStorage.heistRuns||'[]');history.unshift(run)
+  best=Math.min(...history.filter(x=>x.won&&(x.mode||'Training')===mode&&JSON.stringify(x.deck)===JSON.stringify(run.deck)&&!x.skips).map(x=>x.scoreTime??x.elapsed))
+  localStorage.heistRuns=JSON.stringify(history.slice(0,100))
+ }catch{}
+ view(micro(mode+' · '+(won?'Diamond secured':'Alarm triggered'))+'<h2>'+(perfect?'Perfect heist':won?'Vault open':'Time expired')+'</h2><div class="face result"><div class="rim '+(won?'treasure':'')+'">'+(won?gem:'<div class="core">'+micro(stage+' / '+plan.order.length+' cleared')+'</div>')+'</div></div><div class="stats">'+['Run time','Errors','Loot'].map((s,i)=>'<div class="sub">'+s+'<strong>'+[format(Math.floor(elapsed/1000)),run.mistakes,'$'+loot.toLocaleString('en-US')][i]+'</strong></div>').join('')+'</div><p>'+(perfect?'Flawless bonus +$25,000':run.penalty+'s penalties · '+run.hints+' hints · '+run.skips+' skips')+'</p>'+micro(isFinite(best)?'Best incl. penalties · '+format(Math.floor(best/1000)):'No ranked time')+'<div class="action">'+btn('again','New vault ↻')+btn('home','Mission select','text')+'</div>')
+ $('#again').onclick=start;$('#home').onclick=home
 }
-view('<div><h1><small>THE</small>HEIST</h1><div class="micro line">Black Diamond</div></div>'+vault()+'<div>'+micro('Five locks  ·  Five minutes')+'<p style="margin-top:8px">Open the vault. Take the diamond.<br>Beat the clock.</p></div><div class="action">'+btn('start','Tap to start  ›')+'<div class="sub" style="margin-top:18px">Solo mission &nbsp; / &nbsp; Full screen</div></div>')
-$('#start').onclick=start
+function home(){
+ locked=true;deadline=0;clock.textContent='';$('#track').innerHTML=''
+ $('#brand').innerHTML=gem+' CURIOSITY WORKS'
+ view('<div><h1><small>THE</small>HEIST</h1><div class="micro line">Operation Onyx</div></div>'+vault()+'<div>'+micro('100 credits · Five minutes')+'<p style="margin-top:6px">Five new locks. One final release.</p></div><div class="action">'+btn('start','Start Onyx  ›')+'<div class="row menu">'+btn('training','Training','')+btn('build','Build vault','')+'</div></div>')
+ $('#start').onclick=()=>{mode='Onyx';deck=standard;start()}
+ $('#training').onclick=()=>{mode='Training';start()}
+ $('#build').onclick=builder
+}
+home()
 function dial(){
  let [sum,d,total]=plan.clue,value=0,rotation=0,entry=[]
  view(title('Combination','A + B = '+sum+' &nbsp;·&nbsp; A is '+Math.abs(d)+(d>0?' above':' below')+' B.<br>All three add up to '+total+'.')+
